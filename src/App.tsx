@@ -1,0 +1,98 @@
+import React from 'react';
+import { X } from 'lucide-react';
+import { SmartCameraModal } from './components/camera/SmartCameraModal';
+import { HomeDashboard } from './components/dashboard/HomeDashboard';
+import { InsightsScreen } from './components/insights/InsightsScreen';
+import { AppShell } from './components/layout/AppShell';
+import { Toast } from './components/layout/Toast';
+import { HandCalibrationStep } from './components/onboarding/HandCalibrationStep';
+import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
+import { ProfileScreen } from './components/profile/ProfileScreen';
+import { ReadyByProvider, useReadyBy } from './context/ReadyByContext';
+
+const ReadyByAppContent: React.FC = () => {
+  const {
+    showOnboarding,
+    activeTab,
+    recalibrateModalOpen,
+    setRecalibrateModalOpen,
+    profile,
+    locale,
+    t,
+    saveHandCalibration,
+    showToast,
+  } = useReadyBy();
+
+  if (showOnboarding) {
+    return (
+      <>
+        <OnboardingFlow />
+        <Toast />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <AppShell>
+        {activeTab === 'home' && <HomeDashboard />}
+        {activeTab === 'insights' && <InsightsScreen />}
+        {activeTab === 'profile' && <ProfileScreen />}
+      </AppShell>
+
+      <SmartCameraModal />
+
+      {/* Standalone Hand Recalibration Modal launched from Profile or Smart Camera */}
+      {recalibrateModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.profile.handCardTitle}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1E2421]/45 backdrop-blur-xs sm:p-4"
+        >
+          <div className="animate-fade-up max-h-[92dvh] w-full max-w-[440px] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-[#FAF9F6] p-5 pb-7 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#1E2421]">
+                {t.profile.handCardTitle}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setRecalibrateModalOpen(false)}
+                aria-label={t.common.close}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#5F6B66] border border-[#ECEAE3] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <HandCalibrationStep
+              locale={locale}
+              t={t}
+              initialRef={profile.calibrated_via ?? 'VND_10000'}
+              initialWidthMm={profile.fist_width_mm}
+              initialLengthMm={profile.fist_length_mm}
+              standaloneMode
+              onCalibrated={(res) => {
+                saveHandCalibration(res);
+                setRecalibrateModalOpen(false);
+                showToast(t.onboarding.calibratedSuccess);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      <Toast />
+    </>
+  );
+};
+
+export function App() {
+  return (
+    <ReadyByProvider>
+      <ReadyByAppContent />
+    </ReadyByProvider>
+  );
+}
+
+export default App;

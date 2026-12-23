@@ -1,0 +1,21 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+.wrangler
+.DS_Store
+*.log
+
+# Devbox home directory files (never commit)
+/.android
+/.bash_logout
+/.bashrc
+/.cache
+/.gemini
+/.gitconfig
+/.gradle
+/.local
+/.npm
+/.profile
+/.supabase

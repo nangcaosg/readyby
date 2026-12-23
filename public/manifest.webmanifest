@@ -1,0 +1,18 @@
+{
+  "name": "ReadyBy — Countdown Nutrition & Smart Hydration",
+  "short_name": "ReadyBy",
+  "description": "Gentle, Countdown-First AI meal tracking, one-time hand calibration, and meal-linked smart hydration.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#2F7D63",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/readyby-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
