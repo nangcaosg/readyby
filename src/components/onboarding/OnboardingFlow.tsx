@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Calendar, Droplets, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Calendar, Droplets, Flame, RotateCcw, Sparkles } from 'lucide-react';
 import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
 import {
   calculateRecommendedTargets,
   deriveMacrosForKcal,
+  getLatestMorningWeight,
   SAFE_WEIGHT_LOSS_KCAL_FLOOR,
 } from '../../services/nutritionEngine';
 import type {
@@ -14,29 +15,40 @@ import type {
   GoalType,
   RegionCode,
 } from '../../types/database';
+import { formatNumber } from '../../utils/formatters';
 import { BiologicalSexSelector } from '../shared/BiologicalSexSelector';
+import { StyledSelect } from '../shared/StyledSelect';
 import { HandCalibrationStep } from './HandCalibrationStep';
 
 const GOAL_TYPES: GoalType[] = ['weight_loss', 'more_veggies', 'high_protein', 'low_sodium'];
-const REGIONS: Array<{ code: RegionCode; label: string }> = [
-  { code: 'VN', label: '🇻🇳 VN' },
-  { code: 'US', label: '🇺🇸 US' },
-  { code: 'EU', label: '🇪🇺 EU' },
-  { code: 'JP', label: '🇯🇵 JP' },
+const REGIONS: Array<{ code: RegionCode; label: { vi: string; en: string } }> = [
+  { code: 'VN', label: { vi: '🇻🇳 Việt Nam', en: '🇻🇳 Vietnam' } },
+  { code: 'US', label: { vi: '🇺🇸 Hoa Kỳ', en: '🇺🇸 United States' } },
+  { code: 'EU', label: { vi: '🇪🇺 Châu Âu', en: '🇪🇺 Europe' } },
+  { code: 'JP', label: { vi: '🇯🇵 Nhật Bản', en: '🇯🇵 Japan' } },
 ];
 
 export const OnboardingFlow: React.FC = () => {
   const {
     profile,
     activeGoal,
+    weightLogs,
     locale,
     setLocale,
     t,
+    updateProfile,
     completeOnboarding,
     skipOnboardingToDemo,
   } = useReadyBy();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  const initialCurrentWeight = useMemo(
+    () => getLatestMorningWeight(weightLogs, activeGoal.start_weight_kg ?? 47.5),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   // Step 1 state
   const [displayName, setDisplayName] = useState(profile.display_name ?? 'Minh Anh');
@@ -45,7 +57,7 @@ export const OnboardingFlow: React.FC = () => {
     profile.biological_sex ?? 'unspecified'
   );
   const [heightCm, setHeightCm] = useState<number>(profile.height_cm ?? 158);
-  const [currentWeightKg, setCurrentWeightKg] = useState<number>(activeGoal.start_weight_kg ?? 47.5);
+  const [currentWeightKg, setCurrentWeightKg] = useState<number>(initialCurrentWeight);
   const [birthYear, setBirthYear] = useState<number>(profile.birth_year ?? 1997);
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>(profile.activity_level);
   const [goalType, setGoalType] = useState<GoalType>(activeGoal.goal_type);
@@ -81,6 +93,12 @@ export const OnboardingFlow: React.FC = () => {
   const [reminderIntervalMin, setReminderIntervalMin] = useState<number>(
     profile.reminder_interval_min
   );
+
+  // Auto-scroll to top whenever moving between onboarding steps
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    contentRef.current?.scrollTo({ top: 0, left: 0 });
+  }, [step]);
 
   const recommended = useMemo(
     () =>
@@ -121,16 +139,25 @@ export const OnboardingFlow: React.FC = () => {
           ? 'EUR_1'
           : 'JPY_100';
 
+  const buildStep1ProfilePatch = () => ({
+    display_name: displayName.trim() || 'Minh Anh',
+    locale,
+    region_code: regionCode,
+    biological_sex: biologicalSex,
+    height_cm: heightCm,
+    birth_year: birthYear,
+    activity_level: activityLevel,
+  });
+
+  const handleSkipToDemo = () => {
+    // Preserve Step 1 edits (including biological_sex & body stats) even if skipping to demo
+    skipOnboardingToDemo(buildStep1ProfilePatch());
+  };
+
   const handleFinish = () => {
     completeOnboarding({
       profilePatch: {
-        display_name: displayName.trim() || 'Minh Anh',
-        locale,
-        region_code: regionCode,
-        biological_sex: biologicalSex,
-        height_cm: heightCm,
-        birth_year: birthYear,
-        activity_level: activityLevel,
+        ...buildStep1ProfilePatch(),
         base_water_ml: baseWaterMl,
         work_start_hour: workStartHour,
         work_end_hour: workEndHour,
@@ -170,74 +197,76 @@ export const OnboardingFlow: React.FC = () => {
 
   return (
     <div className="min-h-dvh w-full flex justify-center sm:py-5 sm:px-4">
-      <div className="flex min-h-dvh sm:min-h-[820px] w-full max-w-[440px] flex-col bg-[#FAF9F6] sm:rounded-[32px] sm:border sm:border-[#E7E4DC] sm:shadow-[0_24px_60px_-24px_rgba(30,36,33,0.16)] overflow-hidden">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <button
-            id="onboarding-brand-home-btn"
-            type="button"
-            onClick={skipOnboardingToDemo}
-            aria-label={t.appName}
-            className="flex items-center rounded-lg transition-opacity hover:opacity-90 active:opacity-75 cursor-pointer"
-          >
-            <img
-              src="/readyby-wordmark.png"
-              alt="ReadyBy"
-              className="h-7 w-auto max-w-[138px] object-contain"
-            />
-          </button>
-          <div className="flex items-center gap-2">
+      <div className="relative flex min-h-dvh sm:min-h-[820px] w-full max-w-[440px] flex-col bg-[#FAF9F6] sm:rounded-[32px] sm:border sm:border-[#E7E4DC] sm:shadow-[0_24px_60px_-24px_rgba(30,36,33,0.16)] overflow-x-clip">
+        {/* Consistent Sticky Top Bar + Step Progress across Steps 1–4 */}
+        <header className="sticky top-0 z-20 border-b border-[#ECEAE3]/80 bg-[#FAF9F6]/95 backdrop-blur-md">
+          <div className="flex items-center justify-between px-5 pt-3.5 pb-2.5">
             <button
-              id="onboarding-skip-demo-btn"
+              id="onboarding-brand-home-btn"
               type="button"
-              onClick={skipOnboardingToDemo}
-              className="rounded-full bg-[#EAF4F0] px-3 py-1.5 text-xs font-semibold text-[#2F7D63] transition-colors hover:bg-[#DCEEE6] cursor-pointer"
+              onClick={handleSkipToDemo}
+              aria-label={t.appName}
+              className="flex items-center rounded-lg transition-opacity hover:opacity-90 active:opacity-75 cursor-pointer"
             >
-              {t.common.skipToDemo}
+              <img
+                src="/readyby-wordmark.png"
+                alt="ReadyBy"
+                className="h-8 w-auto max-w-[155px] object-contain"
+              />
             </button>
-            <div className="flex items-center rounded-full border border-[#E5E2D9] bg-white p-0.5">
+            <div className="flex items-center gap-2">
               <button
+                id="onboarding-skip-demo-btn"
                 type="button"
-                onClick={() => setLocale('vi')}
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
-                  locale === 'vi' ? 'bg-[#2F7D63] text-white' : 'text-[#5F6B66]'
-                }`}
+                onClick={handleSkipToDemo}
+                className="rounded-full bg-[#EAF4F0] px-3 py-1.5 text-xs font-semibold text-[#2F7D63] transition-colors hover:bg-[#DCEEE6] cursor-pointer whitespace-nowrap"
               >
-                VI
+                {t.common.skipToDemo}
               </button>
-              <button
-                type="button"
-                onClick={() => setLocale('en')}
-                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
-                  locale === 'en' ? 'bg-[#2F7D63] text-white' : 'text-[#5F6B66]'
-                }`}
-              >
-                EN
-              </button>
+              <div className="flex items-center rounded-full border border-[#E5E2D9] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setLocale('vi')}
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                    locale === 'vi' ? 'bg-[#2F7D63] text-white' : 'text-[#5F6B66]'
+                  }`}
+                >
+                  VI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLocale('en')}
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold cursor-pointer ${
+                    locale === 'en' ? 'bg-[#2F7D63] text-white' : 'text-[#5F6B66]'
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Step Progress Indicator */}
-        <div className="px-5 pb-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#5F6B66] mb-1.5">
-            <span>{t.onboarding.stepOf(step, 4)}</span>
-            <span className="text-[#2F7D63]">{t.onboarding.welcomePill}</span>
+          {/* Step Progress Indicator */}
+          <div className="px-5 pb-3">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#5F6B66] mb-1.5">
+              <span>{t.onboarding.stepOf(step, 4)}</span>
+              <span className="text-[#2F7D63]">{t.onboarding.welcomePill}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[1, 2, 3, 4].map((s) => (
+                <div
+                  key={s}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    s <= step ? 'bg-[#2F7D63]' : 'bg-[#E6E3DA]'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {[1, 2, 3, 4].map((s) => (
-              <div
-                key={s}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  s <= step ? 'bg-[#2F7D63]' : 'bg-[#E6E3DA]'
-                }`}
-              />
-            ))}
-          </div>
-        </div>
+        </header>
 
         {/* Main Content */}
-        <div className="flex-1 overflow-y-auto px-5 pb-6">
+        <div ref={contentRef} className="flex-1 px-5 pt-4 pb-8">
           {step === 1 && (
             <div className="space-y-4 animate-fade-up">
               <div>
@@ -250,39 +279,44 @@ export const OnboardingFlow: React.FC = () => {
               </div>
 
               <div className="rounded-2xl border border-[#ECEAE3] bg-white p-4 space-y-3.5 shadow-2xs">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-[#5F6B66]">
+                {/* Aligned Name & Region Row */}
+                <div className="grid grid-cols-2 gap-3 items-end">
+                  <div className="flex flex-col justify-end">
+                    <label
+                      htmlFor="onboarding-name-input"
+                      className="text-xs font-semibold text-[#5F6B66]"
+                    >
                       {t.onboarding.nameLabel}
                     </label>
                     <input
+                      id="onboarding-name-input"
                       type="text"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder={t.onboarding.namePlaceholder}
-                      className="mt-1 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2 text-sm font-medium text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-medium text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-[#5F6B66]">
+                  <div className="flex flex-col justify-end">
+                    <label
+                      htmlFor="onboarding-region-select"
+                      className="text-xs font-semibold text-[#5F6B66]"
+                    >
                       {t.onboarding.regionLabel}
                     </label>
-                    <div className="mt-1 grid grid-cols-2 gap-1">
+                    <StyledSelect
+                      id="onboarding-region-select"
+                      value={regionCode}
+                      onChange={(e) => setRegionCode(e.target.value as RegionCode)}
+                      wrapperClassName="mt-1.5"
+                      className="h-[42px] text-sm font-medium"
+                    >
                       {REGIONS.map((r) => (
-                        <button
-                          key={r.code}
-                          type="button"
-                          onClick={() => setRegionCode(r.code)}
-                          className={`rounded-lg py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                            regionCode === r.code
-                              ? 'bg-[#2F7D63] text-white'
-                              : 'bg-[#FAF9F6] text-[#5F6B66] hover:bg-[#EFECE4]'
-                          }`}
-                        >
-                          {r.label}
-                        </button>
+                        <option key={r.code} value={r.code}>
+                          {r.label[locale]}
+                        </option>
                       ))}
-                    </div>
+                    </StyledSelect>
                   </div>
                 </div>
 
@@ -297,7 +331,7 @@ export const OnboardingFlow: React.FC = () => {
                       max={220}
                       value={heightCm}
                       onChange={(e) => setHeightCm(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-col justify-end">
@@ -311,7 +345,7 @@ export const OnboardingFlow: React.FC = () => {
                       max={180}
                       value={currentWeightKg}
                       onChange={(e) => setCurrentWeightKg(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-col justify-end">
@@ -324,17 +358,18 @@ export const OnboardingFlow: React.FC = () => {
                       max={2010}
                       value={birthYear}
                       onChange={(e) => setBirthYear(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
 
-                {/* Inclusive Biological Sex Selector */}
+                {/* Inclusive Biological Sex Selector — synced immediately to profile store */}
                 <BiologicalSexSelector
                   value={biologicalSex}
                   onChange={(nextSex) => {
                     setBiologicalSex(nextSex);
                     setManualKcalOverride(null);
+                    updateProfile({ biological_sex: nextSex });
                   }}
                   idPrefix="onboarding-bio-sex"
                 />
@@ -426,7 +461,7 @@ export const OnboardingFlow: React.FC = () => {
                     value={eventTitle}
                     onChange={(e) => setEventTitle(e.target.value)}
                     placeholder={t.onboarding.eventPlaceholder}
-                    className="mt-1.5 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3.5 py-2.5 text-sm font-semibold text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                    className="mt-1.5 h-[44px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3.5 text-sm font-semibold text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                   />
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {t.onboarding.eventPresets.map((preset) => (
@@ -446,22 +481,23 @@ export const OnboardingFlow: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5F6B66]">
-                      <Calendar className="h-3.5 w-3.5 text-[#2F7D63]" />
-                      {t.onboarding.targetDateLabel}
+                {/* Aligned Date & Target Weight Row */}
+                <div className="grid grid-cols-2 gap-3 items-end">
+                  <div className="flex flex-col justify-end">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5F6B66] min-h-[18px]">
+                      <Calendar className="h-3.5 w-3.5 shrink-0 text-[#2F7D63]" />
+                      <span className="truncate">{t.onboarding.targetDateLabel}</span>
                     </label>
                     <input
                       type="date"
                       value={targetDate}
                       onChange={(e) => setTargetDate(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2.5 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      className="mt-1.5 h-[44px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-[#5F6B66]">
-                      {t.onboarding.targetWeightLabel}
+                  <div className="flex flex-col justify-end">
+                    <label className="flex items-center text-xs font-semibold text-[#5F6B66] min-h-[18px]">
+                      <span className="truncate">{t.onboarding.targetWeightLabel}</span>
                     </label>
                     <input
                       type="number"
@@ -470,7 +506,7 @@ export const OnboardingFlow: React.FC = () => {
                       max={160}
                       value={targetWeightKg}
                       onChange={(e) => setTargetWeightKg(Number(e.target.value))}
-                      className="mt-1.5 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2.5 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      className="mt-1.5 h-[44px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
@@ -488,10 +524,10 @@ export const OnboardingFlow: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setManualKcalOverride(null)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F7D63] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F7D63] hover:underline cursor-pointer tabular-nums"
                       >
                         <RotateCcw className="h-3 w-3" />
-                        {recommended.daily_kcal_target}
+                        {formatNumber(recommended.daily_kcal_target, locale)}
                       </button>
                     )}
                 </div>
@@ -502,7 +538,7 @@ export const OnboardingFlow: React.FC = () => {
                       id="onboarding-kcal-display"
                       className="text-3xl font-bold text-[#1E2421] tabular-nums"
                     >
-                      {effectiveKcal.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}
+                      {formatNumber(effectiveKcal, locale)}
                     </span>
                     <span className="text-sm font-semibold text-[#2F7D63]">
                       kcal / {t.common.days}
@@ -529,42 +565,57 @@ export const OnboardingFlow: React.FC = () => {
                   />
                 </div>
 
-                {/* Manual Fine-Tune Slider */}
-                <div>
-                  <input
-                    id="onboarding-kcal-slider"
-                    type="range"
-                    min={SAFE_WEIGHT_LOSS_KCAL_FLOOR}
-                    max={3000}
-                    step={10}
-                    value={Math.min(3000, effectiveKcal)}
-                    onChange={(e) => setManualKcalOverride(Number(e.target.value))}
-                    className="readyby-slider w-full"
-                  />
-                  <div className="mt-1 flex items-center justify-between text-[10px] font-semibold text-[#3E6356] tabular-nums">
+                {/* Manual Fine-Tune Slider — Min Left (1.050), Max Right (3.000), BMR/TDEE below */}
+                <div className="space-y-2">
+                  <div>
+                    <input
+                      id="onboarding-kcal-slider"
+                      type="range"
+                      min={SAFE_WEIGHT_LOSS_KCAL_FLOOR}
+                      max={3000}
+                      step={10}
+                      value={Math.min(3000, effectiveKcal)}
+                      onChange={(e) => setManualKcalOverride(Number(e.target.value))}
+                      className="readyby-slider w-full"
+                    />
+                    <div className="mt-1 flex items-center justify-between text-[10.5px] font-semibold text-[#5F6B66] tabular-nums">
+                      <span>{formatNumber(SAFE_WEIGHT_LOSS_KCAL_FLOOR, locale)} kcal</span>
+                      <span>{formatNumber(3000, locale)} kcal</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 rounded-xl bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-[#225E4A] tabular-nums">
+                    <Flame className="h-3.5 w-3.5 shrink-0 text-[#2F7D63]" />
                     <span>{t.biologicalSex.bmrTdeeLine(recommended.bmr, recommended.tdee)}</span>
-                    <span>≥ {SAFE_WEIGHT_LOSS_KCAL_FLOOR.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 text-center">
                   <div className="rounded-xl bg-white/85 px-2 py-1.5">
                     <div className="text-[10px] font-medium text-[#5F6B66]">{t.macros.protein}</div>
-                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">{effectiveMacros.daily_protein_g}g</div>
+                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">
+                      {effectiveMacros.daily_protein_g}g
+                    </div>
                   </div>
                   <div className="rounded-xl bg-white/85 px-2 py-1.5">
                     <div className="text-[10px] font-medium text-[#5F6B66]">{t.macros.carbs}</div>
-                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">{effectiveMacros.daily_carbs_g}g</div>
+                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">
+                      {effectiveMacros.daily_carbs_g}g
+                    </div>
                   </div>
                   <div className="rounded-xl bg-white/85 px-2 py-1.5">
                     <div className="text-[10px] font-medium text-[#5F6B66]">{t.macros.fat}</div>
-                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">{effectiveMacros.daily_fat_g}g</div>
+                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">
+                      {effectiveMacros.daily_fat_g}g
+                    </div>
                   </div>
                   <div className="rounded-xl bg-white/85 px-2 py-1.5">
                     <div className="text-[10px] font-medium text-[#5F6B66]">
                       {locale === 'vi' ? 'Chất xơ' : 'Fiber'}
                     </div>
-                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">{effectiveMacros.daily_fiber_g}g</div>
+                    <div className="text-xs font-bold text-[#1E2421] tabular-nums">
+                      {effectiveMacros.daily_fiber_g}g
+                    </div>
                   </div>
                 </div>
                 <p className="text-[11px] text-[#3E6356]">{t.biologicalSex.safeFloorHint}</p>
@@ -617,7 +668,7 @@ export const OnboardingFlow: React.FC = () => {
                       {t.onboarding.baseWaterLabel}
                     </label>
                     <span className="text-base font-bold text-[#3B9AE1] tabular-nums">
-                      {baseWaterMl.toLocaleString()} ml
+                      {formatNumber(baseWaterMl, locale)} ml
                     </span>
                   </div>
                   <input
@@ -630,9 +681,9 @@ export const OnboardingFlow: React.FC = () => {
                     className="readyby-slider mt-3 w-full"
                   />
                   <div className="mt-1 flex justify-between text-[11px] text-[#7C8782] tabular-nums">
-                    <span>1,400 ml</span>
-                    <span>2,000 ml</span>
-                    <span>2,800 ml</span>
+                    <span>{formatNumber(1400, locale)} ml</span>
+                    <span>{formatNumber(2000, locale)} ml</span>
+                    <span>{formatNumber(2800, locale)} ml</span>
                   </div>
                 </div>
 
@@ -643,35 +694,37 @@ export const OnboardingFlow: React.FC = () => {
                   <div className="mt-2 grid grid-cols-2 gap-3">
                     <div>
                       <span className="text-[11px] text-[#7C8782]">{t.onboarding.fromHour}</span>
-                      <select
+                      <StyledSelect
                         value={workStartHour}
                         onChange={(e) => setWorkStartHour(Number(e.target.value))}
-                        className="mt-1 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold tabular-nums text-[#1E2421]"
+                        wrapperClassName="mt-1"
+                        className="text-sm tabular-nums"
                       >
                         {[7, 8, 9, 10].map((h) => (
                           <option key={h} value={h}>
                             {String(h).padStart(2, '0')}:00
                           </option>
                         ))}
-                      </select>
+                      </StyledSelect>
                     </div>
                     <div>
                       <span className="text-[11px] text-[#7C8782]">{t.onboarding.toHour}</span>
-                      <select
+                      <StyledSelect
                         value={`${workEndHour}:${workEndMinute}`}
                         onChange={(e) => {
                           const [hh, mm] = e.target.value.split(':').map(Number);
                           setWorkEndHour(hh);
                           setWorkEndMinute(mm);
                         }}
-                        className="mt-1 w-full rounded-xl border border-[#E2DFD5] bg-[#FAF9F6] px-3 py-2 text-sm font-semibold tabular-nums text-[#1E2421]"
+                        wrapperClassName="mt-1"
+                        className="text-sm tabular-nums"
                       >
                         <option value="17:00">17:00</option>
                         <option value="17:30">17:30</option>
                         <option value="18:00">18:00</option>
                         <option value="18:30">18:30</option>
                         <option value="19:00">19:00</option>
-                      </select>
+                      </StyledSelect>
                     </div>
                   </div>
                 </div>
@@ -702,8 +755,8 @@ export const OnboardingFlow: React.FC = () => {
           )}
         </div>
 
-        {/* Bottom Navigation Footer */}
-        <div className="border-t border-[#ECEAE3] bg-white px-5 py-4">
+        {/* Sticky Bottom CTA Footer */}
+        <footer className="sticky bottom-0 z-20 border-t border-[#ECEAE3] bg-white/95 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-md">
           <div className="flex items-center gap-3">
             {step > 1 && (
               <button
@@ -737,7 +790,7 @@ export const OnboardingFlow: React.FC = () => {
               </button>
             )}
           </div>
-        </div>
+        </footer>
       </div>
     </div>
   );

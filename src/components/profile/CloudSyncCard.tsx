@@ -43,8 +43,8 @@ export const CloudSyncCard: React.FC = () => {
           ) : (
             <CloudOff className="h-4 w-4 shrink-0 text-[#7C8782]" />
           )}
-          <span className="truncate">
-            {locale === 'vi' ? 'Đồng bộ Supabase & Gemini Vision' : 'Supabase Cloud & Gemini Vision'}
+          <span className="whitespace-nowrap">
+            {locale === 'vi' ? 'Sao lưu & Kết nối AI' : 'Cloud Sync & AI'}
           </span>
         </div>
 

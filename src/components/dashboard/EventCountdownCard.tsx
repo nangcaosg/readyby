@@ -3,6 +3,7 @@ import { CalendarDays, Sparkles, TrendingDown } from 'lucide-react';
 import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
 import { computeEventPace } from '../../services/nutritionEngine';
+import { formatDisplayDate } from '../../utils/formatters';
 
 export const EventCountdownCard: React.FC = () => {
   const { activeGoal, weightLogs, todayISO, locale, t, setActiveTab } = useReadyBy();
@@ -24,11 +25,7 @@ export const EventCountdownCard: React.FC = () => {
   const startW = activeGoal.start_weight_kg ?? pace.currentWeightKg;
   const targetW = activeGoal.target_weight_kg ?? pace.currentWeightKg;
 
-  const formattedDate = new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(`${activeGoal.target_date}T00:00:00`));
+  const formattedDate = formatDisplayDate(activeGoal.target_date, locale);
 
   return (
     <section

@@ -52,8 +52,9 @@ export const translations = {
     nav: {
       home: 'Hôm nay',
       insights: 'Tiến độ',
+      hydration: 'Uống nước',
       profile: 'Mục tiêu',
-      camera: 'Chụp bữa ăn',
+      camera: 'Chụp ăn',
     },
     common: {
       save: 'Lưu thay đổi',
@@ -103,6 +104,10 @@ export const translations = {
       carbs: 'Tinh bột',
       fat: 'Chất béo',
       fiber: 'Chất xơ & Rau',
+      shortProtein: 'Đạm',
+      shortCarbs: 'Tinh bột',
+      shortFat: 'Béo',
+      shortFiber: 'Xơ',
     },
     flags: {
       high_sodium: 'Đậm vị / Mặn',
@@ -112,7 +117,7 @@ export const translations = {
       has_alcohol: 'Có cồn',
     },
     onboarding: {
-      welcomePill: 'Countdown-First · Không phán xét',
+      welcomePill: 'Đếm ngược · Không phán xét',
       stepOf: (step: number, total: number) => `Bước ${step} / ${total}`,
       step1Title: 'Chào bạn đến với ReadyBy',
       step1Sub: 'Thiết lập nhanh chỉ số cơ thể và mục tiêu dinh dưỡng phù hợp nhịp sống hàng ngày.',
@@ -156,6 +161,7 @@ export const translations = {
       toHour: 'Kết thúc',
       intervalLabel: 'Tần suất nhắc',
       everyMin: (m: number) => `Mỗi ${m} phút`,
+      intervalShort: (m: number) => `${m} phút`,
       finishCta: 'Bắt đầu hành trình ReadyBy',
     },
     dashboard: {
@@ -184,7 +190,7 @@ export const translations = {
       addWater100: '+100 ml',
       undoWater: 'Hoàn tác',
       nextReminder: (time: string) => `Nhắc tiếp lúc ${time}`,
-      smartRebalanceTitle: 'Gợi ý Cân đối mềm (Smart Rebalance)',
+      smartRebalanceTitle: 'Gợi ý Cân đối mềm',
       mealsSectionTitle: 'Nhật ký bữa ăn hôm nay',
       quickAdd: '+ Thêm nhanh',
       noMealsYet: 'Chưa ghi nhận bữa này',
@@ -193,7 +199,7 @@ export const translations = {
       itemsCount: (n: number) => `${n} món`,
       viewDetails: 'Chi tiết món',
       hideDetails: 'Thu gọn',
-      waterLoggedToast: (ml: number) => `Tuyệt vời! Đã ghi nhận +${ml} ml nước`,
+      waterLoggedToast: (ml: number) => `Tuyệt vời! Đã ghi nhận +${ml.toLocaleString('vi-VN')} ml nước`,
       waterUndoneToast: 'Đã hoàn tác lần uống nước gần nhất',
       quickAddTitle: 'Thêm nhanh bằng chữ hoặc giọng nói',
       quickAddPlaceholder: 'vd: 1 bát canh rau ngót, 1 lát bánh mì sandwich, cà phê sữa đá...',
@@ -204,8 +210,8 @@ export const translations = {
     },
     camera: {
       title: 'Camera Thông minh',
-      precisionMode: 'Precision Mode',
-      quickMode: 'Quick Mode',
+      precisionMode: 'Đo chuẩn (có nắm tay)',
+      quickMode: 'Chụp nhanh',
       precisionHint: 'Đặt nắm tay đã cân chỉnh sát mép đĩa trên cùng mặt phẳng bàn',
       quickHint: 'Chụp nhanh trực diện — lý tưởng khi đi ăn nhóm hoặc tiệc',
       fistReady: (w: number, l: number) => `Nắm tay chuẩn: ${w} × ${l} mm`,
@@ -224,7 +230,7 @@ export const translations = {
       resultTitle: 'Kết quả phân tích AI',
       mealTypeLabel: 'Lưu vào bữa',
       scaleUserFist: (w: number) => `Nắm tay chuẩn · ${w} mm`,
-      scaleQuick: 'Chế độ nhanh (Quick Mode)',
+      scaleQuick: 'Chụp nhanh',
       confidenceHigh: 'Độ tin cậy cao',
       confidenceMedium: 'Độ tin cậy khá',
       itemsHeader: 'Chi tiết món & khẩu phần',
@@ -258,6 +264,9 @@ export const translations = {
       avgVeggie: 'Độ phủ rau xanh',
       proteinConsistency: 'Độ đều đạm',
       sodiumSugarNote: 'Nhịp mặn / ngọt',
+      sodiumSugarCount: (count: number) => `${count} bữa đậm vị`,
+      sodiumSugarStatus: (count: number) =>
+        count <= 2 ? 'Rất cân bằng' : 'Đã bù nước thông minh',
       sodiumSugarCalm: (count: number) =>
         count <= 2
           ? `${count} bữa đậm vị · Rất cân bằng`
@@ -278,7 +287,8 @@ export const translations = {
       saveGoalBtn: 'Lưu mục tiêu',
       dailyTarget: 'Calo mục tiêu / ngày',
       macroTargets: 'Đạm · Tinh bột · Béo · Xơ (g)',
-      handCardTitle: 'Cân chỉnh nắm tay (One-Time)',
+      handCardTitle: 'Cân chỉnh nắm tay',
+      calibratedFistBadge: 'Nắm tay đã cân chỉnh',
       calibratedViaLabel: 'Vật mốc đã dùng',
       calibratedAtLabel: 'Cập nhật lúc',
       notCalibratedYet: 'Bạn chưa cân chỉnh nắm tay',
@@ -309,6 +319,9 @@ export const translations = {
         mildly_above: 'Hơi nhỉnh nhẹ',
         higher: 'Cao hơn ngưỡng',
       },
+      legendUnderweight: '<18.5 Thiếu',
+      legendHealthy: '18.5–22.9 Cân đối',
+      legendAbove: '≥23 Nhỉnh',
       gentleHealthyNote: 'Cả mức hiện tại và mục tiêu đều nằm trong vùng dễ chịu, bền vững.',
       gentleUnderweightTargetNote:
         'BMI mục tiêu hơi thấp hơn 18.5 một chút — hãy ưu tiên đủ đạm & năng lượng để cơ thể luôn tươi tắn nhé.',
@@ -350,13 +363,14 @@ export const translations = {
       tabTodayDetail: 'Mục tiêu & Nhật ký',
       volumeLabel: 'Dung tích bạn uống (ml)',
       effectivePreview: (raw: number, pct: number, eff: number) =>
-        `${raw} ml × ${pct}% = +${eff} ml nước hấp thụ`,
-      alsoLogSnackLabel: (kcal: number) => `Ghi thêm ${kcal} kcal vào Bữa phụ hôm nay`,
+        `${raw.toLocaleString('vi-VN')} ml × ${pct}% = +${eff.toLocaleString('vi-VN')} ml nước hấp thụ`,
+      alsoLogSnackLabel: (kcal: number) => `Ghi thêm ${kcal.toLocaleString('vi-VN')} kcal vào Bữa phụ hôm nay`,
       alsoLogSnackSub: 'Giúp vòng calo & đạm/đường luôn chính xác',
-      logDrinkBtn: (eff: number) => `Ghi nhận +${eff} ml nước hấp thụ`,
-      drinkLoggedToast: (name: string, eff: number) => `Đã ghi ${name} (+${eff} ml nước hấp thụ)`,
+      logDrinkBtn: (eff: number) => `Ghi nhận +${eff.toLocaleString('vi-VN')} ml nước hấp thụ`,
+      drinkLoggedToast: (name: string, eff: number) =>
+        `Đã ghi ${name} (+${eff.toLocaleString('vi-VN')} ml nước hấp thụ)`,
       drinkLoggedWithSnackToast: (name: string, eff: number, kcal: number) =>
-        `Đã ghi ${name} (+${eff} ml nước · +${kcal} kcal Bữa phụ)`,
+        `Đã ghi ${name} (+${eff.toLocaleString('vi-VN')} ml nước · +${kcal.toLocaleString('vi-VN')} kcal Bữa phụ)`,
       goalBreakdownTitle: 'Cấu trúc mục tiêu hôm nay',
       baseGoalLabel: 'Mục tiêu nền',
       mealBonusLabel: 'Cộng từ bữa mặn / caffeine',
@@ -390,16 +404,17 @@ export const translations = {
       options: {
         female: 'Nữ',
         male: 'Nam',
-        unspecified: 'Không muốn chia sẻ / Khác',
+        unspecified: 'Khác / Ẩn',
       },
-      shortOptions: {
+      fullOptions: {
         female: 'Nữ',
         male: 'Nam',
-        unspecified: 'Không chia sẻ / Khác',
+        unspecified: 'Không muốn chia sẻ / Khác',
       },
-      bmrTdeeLine: (bmr: number, tdee: number) => `BMR ~${bmr} · TDEE ~${tdee} kcal`,
+      bmrTdeeLine: (bmr: number, tdee: number) =>
+        `BMR ~${bmr.toLocaleString('vi-VN')} · TDEE ~${tdee.toLocaleString('vi-VN')} kcal`,
       fineTuneLabel: 'Tự chỉnh mức calo mục tiêu',
-      useSuggestedBtn: (kcal: number) => `Dùng mức đề xuất (${kcal} kcal)`,
+      useSuggestedBtn: (kcal: number) => `Dùng mức đề xuất (${kcal.toLocaleString('vi-VN')} kcal)`,
       safeFloorHint: 'Ngưỡng an toàn nhẹ nhàng tối thiểu 1.050 kcal/ngày',
     },
   },
@@ -409,8 +424,9 @@ export const translations = {
     nav: {
       home: 'Today',
       insights: 'Progress',
+      hydration: 'Water',
       profile: 'Profile',
-      camera: 'Scan Meal',
+      camera: 'Scan',
     },
     common: {
       save: 'Save changes',
@@ -460,6 +476,10 @@ export const translations = {
       carbs: 'Carbs',
       fat: 'Fat',
       fiber: 'Fiber & Veggies',
+      shortProtein: 'P',
+      shortCarbs: 'C',
+      shortFat: 'F',
+      shortFiber: 'Fib',
     },
     flags: {
       high_sodium: 'High Sodium',
@@ -513,6 +533,7 @@ export const translations = {
       toHour: 'End',
       intervalLabel: 'Reminder cadence',
       everyMin: (m: number) => `Every ${m} min`,
+      intervalShort: (m: number) => `${m} min`,
       finishCta: 'Start My ReadyBy Journey',
     },
     dashboard: {
@@ -550,7 +571,7 @@ export const translations = {
       itemsCount: (n: number) => `${n} items`,
       viewDetails: 'View items',
       hideDetails: 'Hide',
-      waterLoggedToast: (ml: number) => `Nice! Added +${ml} ml of water`,
+      waterLoggedToast: (ml: number) => `Nice! Added +${ml.toLocaleString('en-US')} ml of water`,
       waterUndoneToast: 'Undid last water entry',
       quickAddTitle: 'Quick Add via text or voice',
       quickAddPlaceholder: 'e.g. 1 bowl veggie soup, 1 slice sandwich bread, iced latte...',
@@ -580,7 +601,7 @@ export const translations = {
       retakeBtn: 'Retake Safely',
       resultTitle: 'AI Meal Analysis',
       mealTypeLabel: 'Save under',
-      scaleUserFist: (w: number) => `User Fist · ${w} mm`,
+      scaleUserFist: (w: number) => `Calibrated Fist · ${w} mm`,
       scaleQuick: 'Quick Mode Estimate',
       confidenceHigh: 'High confidence',
       confidenceMedium: 'Medium confidence',
@@ -615,6 +636,9 @@ export const translations = {
       avgVeggie: 'Avg Veggie Score',
       proteinConsistency: 'Protein Consistency',
       sodiumSugarNote: 'Sodium & Sugar Balance',
+      sodiumSugarCount: (count: number) => `${count} ${count === 1 ? 'savory meal' : 'savory meals'}`,
+      sodiumSugarStatus: (count: number) =>
+        count <= 2 ? 'Well balanced' : 'Smart hydration active',
       sodiumSugarCalm: (count: number) =>
         count <= 2
           ? `${count} savory meals · Well balanced`
@@ -636,6 +660,7 @@ export const translations = {
       dailyTarget: 'Daily calorie target',
       macroTargets: 'Protein · Carbs · Fat · Fiber (g)',
       handCardTitle: 'One-Time Hand Calibration',
+      calibratedFistBadge: 'Calibrated Fist',
       calibratedViaLabel: 'Reference used',
       calibratedAtLabel: 'Calibrated on',
       notCalibratedYet: 'Hand not calibrated yet',
@@ -666,6 +691,9 @@ export const translations = {
         mildly_above: 'Mildly above',
         higher: 'Higher',
       },
+      legendUnderweight: '<18.5 Low',
+      legendHealthy: '18.5–22.9 Healthy',
+      legendAbove: '≥23 Above',
       gentleHealthyNote: 'Both your current and target BMI sit in a calm, sustainable zone.',
       gentleUnderweightTargetNote:
         'Your target BMI dips just under 18.5 — keep protein and energy steady so you feel strong and vibrant.',
@@ -707,13 +735,14 @@ export const translations = {
       tabTodayDetail: 'Goal & Log',
       volumeLabel: 'Drink volume (ml)',
       effectivePreview: (raw: number, pct: number, eff: number) =>
-        `${raw} ml × ${pct}% = +${eff} ml effective hydration`,
-      alsoLogSnackLabel: (kcal: number) => `Also log ${kcal} kcal into today's Snack`,
+        `${raw.toLocaleString('en-US')} ml × ${pct}% = +${eff.toLocaleString('en-US')} ml effective hydration`,
+      alsoLogSnackLabel: (kcal: number) => `Also log ${kcal.toLocaleString('en-US')} kcal into today's Snack`,
       alsoLogSnackSub: 'Keeps your daily calorie ring and sugar balance accurate',
-      logDrinkBtn: (eff: number) => `Log +${eff} ml effective hydration`,
-      drinkLoggedToast: (name: string, eff: number) => `Logged ${name} (+${eff} ml hydration)`,
+      logDrinkBtn: (eff: number) => `Log +${eff.toLocaleString('en-US')} ml effective hydration`,
+      drinkLoggedToast: (name: string, eff: number) =>
+        `Logged ${name} (+${eff.toLocaleString('en-US')} ml hydration)`,
       drinkLoggedWithSnackToast: (name: string, eff: number, kcal: number) =>
-        `Logged ${name} (+${eff} ml water · +${kcal} kcal Snack)`,
+        `Logged ${name} (+${eff.toLocaleString('en-US')} ml water · +${kcal.toLocaleString('en-US')} kcal Snack)`,
       goalBreakdownTitle: "Today's Smart Water Goal",
       baseGoalLabel: 'Base daily goal',
       mealBonusLabel: 'Salty / caffeinated meal bonus',
@@ -747,16 +776,17 @@ export const translations = {
       options: {
         female: 'Female',
         male: 'Male',
-        unspecified: 'Prefer not to say / Non-binary',
+        unspecified: 'Other / Skip',
       },
-      shortOptions: {
+      fullOptions: {
         female: 'Female',
         male: 'Male',
         unspecified: 'Prefer not to say / Non-binary',
       },
-      bmrTdeeLine: (bmr: number, tdee: number) => `BMR ~${bmr} · TDEE ~${tdee} kcal`,
+      bmrTdeeLine: (bmr: number, tdee: number) =>
+        `BMR ~${bmr.toLocaleString('en-US')} · TDEE ~${tdee.toLocaleString('en-US')} kcal`,
       fineTuneLabel: 'Fine-tune daily calorie target',
-      useSuggestedBtn: (kcal: number) => `Use suggested (${kcal} kcal)`,
+      useSuggestedBtn: (kcal: number) => `Use suggested (${kcal.toLocaleString('en-US')} kcal)`,
       safeFloorHint: 'Gentle safety floor of at least 1,050 kcal/day',
     },
   },

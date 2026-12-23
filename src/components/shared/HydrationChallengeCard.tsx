@@ -89,7 +89,7 @@ export const HydrationChallengeCard: React.FC = () => {
 
         {challengeType !== 'off' && (
           <span className="shrink-0 whitespace-nowrap rounded-full bg-[#EAF4F0] px-2.5 py-1 text-[10px] font-bold text-[#225E4A] tabular-nums">
-            {completedCount}/7
+            {completedCount} / 7
           </span>
         )}
       </div>
@@ -137,6 +137,7 @@ export const HydrationChallengeCard: React.FC = () => {
                 type="button"
                 onClick={() => toggleChallengeCheckin(day.dateISO)}
                 title={day.dateISO}
+                aria-pressed={day.completed}
                 className="flex flex-col items-center gap-1.5 py-0.5 cursor-pointer group"
               >
                 <span
@@ -144,11 +145,15 @@ export const HydrationChallengeCard: React.FC = () => {
                     day.completed
                       ? 'border-[#2F7D63] bg-[#2F7D63] text-white shadow-xs'
                       : day.isToday
-                        ? 'border-[#3B9AE1] bg-[#EBF5FD] text-[#3B9AE1]'
-                        : 'border-[#E2DFD5] bg-[#FAF9F6] text-transparent'
+                        ? 'border-[#3B9AE1] bg-[#EBF5FD]'
+                        : 'border-[#E2DFD5] bg-[#FAF9F6]'
                   }`}
                 >
-                  <Check className="h-4 w-4 stroke-[2.5]" />
+                  {day.completed ? (
+                    <Check className="h-4 w-4 stroke-[2.5]" />
+                  ) : day.isToday ? (
+                    <span className="h-2 w-2 rounded-full bg-[#3B9AE1]" />
+                  ) : null}
                 </span>
                 <span
                   className={`text-[10px] font-semibold ${

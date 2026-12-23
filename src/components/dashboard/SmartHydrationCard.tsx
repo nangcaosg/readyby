@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Bell, Check, CupSoda, Droplets, Plus, SlidersHorizontal, Sun, Undo2 } from 'lucide-react';
 import { useReadyBy } from '../../context/ReadyByContext';
 import { getSmartHydrationReminderStatus } from '../../services/nutritionEngine';
-import { DrinkPickerModal } from './DrinkPickerModal';
+import { formatNumber } from '../../utils/formatters';
 import { GrowingLeafSvg } from './GrowingLeafSvg';
 
 export const SmartHydrationCard: React.FC = () => {
@@ -16,12 +16,10 @@ export const SmartHydrationCard: React.FC = () => {
     isHotDayToday,
     addHydration,
     undoLastHydration,
+    openHydrationSheet,
     locale,
     t,
   } = useReadyBy();
-
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [sheetTab, setSheetTab] = useState<'drink' | 'detail'>('drink');
 
   const logged = todaySummary.water_logged_ml;
   const target = Math.max(500, todaySummary.water_target_ml);
@@ -67,15 +65,13 @@ export const SmartHydrationCard: React.FC = () => {
           ? t.hydrationUpgrade.reminderPausedOnPace(reminder.nextTimeLabel)
           : t.hydrationUpgrade.reminderNextNudge(reminder.nextTimeLabel);
 
-  const fmt = (n: number) => n.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US');
+  const fmt = (n: number) => formatNumber(n, locale);
 
   const openSheet = (tab: 'drink' | 'detail') => {
-    setSheetTab(tab);
-    setSheetOpen(true);
+    openHydrationSheet(tab);
   };
 
   return (
-    <>
       <section
         id="smart-hydration-card"
         aria-label="Smart Hydration"
@@ -232,12 +228,5 @@ export const SmartHydrationCard: React.FC = () => {
           )}
         </div>
       </section>
-
-      <DrinkPickerModal
-        open={sheetOpen}
-        initialTab={sheetTab}
-        onClose={() => setSheetOpen(false)}
-      />
-    </>
   );
 };

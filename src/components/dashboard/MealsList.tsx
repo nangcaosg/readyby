@@ -14,6 +14,7 @@ import {
 import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
 import type { Meal, MealType } from '../../types/database';
+import { formatNumber } from '../../utils/formatters';
 
 interface MealsListProps {
   onOpenQuickAdd: (mealType: MealType) => void;
@@ -29,18 +30,23 @@ export const MealsList: React.FC<MealsListProps> = ({ onOpenQuickAdd }) => {
     const val = score ?? 3;
     return (
       <span
-        className="inline-flex items-center gap-0.5"
-        title={`${t.dashboard.veggieScore}: ${val}/5`}
+        className="inline-flex items-center gap-1 rounded-full bg-[#EFF7F3] px-2 py-0.5 text-[10px] font-semibold text-[#225E4A]"
+        title={`${t.dashboard.veggieScore} ${val}/5`}
       >
-        <Leaf className="mr-0.5 h-3 w-3 text-[#2F7D63]" />
-        {[1, 2, 3, 4, 5].map((dot) => (
-          <span
-            key={dot}
-            className={`h-1.5 w-1.5 rounded-full ${
-              dot <= val ? 'bg-[#2F7D63]' : 'bg-[#DFE4E1]'
-            }`}
-          />
-        ))}
+        <Leaf className="h-3 w-3 shrink-0 text-[#2F7D63]" />
+        <span className="inline-flex items-center gap-0.5">
+          {[1, 2, 3, 4, 5].map((dot) => (
+            <span
+              key={dot}
+              className={`h-1.5 w-1.5 rounded-full ${
+                dot <= val ? 'bg-[#2F7D63]' : 'bg-[#CFE0D8]'
+              }`}
+            />
+          ))}
+        </span>
+        <span className="tabular-nums">
+          {t.dashboard.veggieScore} {val}/5
+        </span>
       </span>
     );
   };
@@ -71,7 +77,7 @@ export const MealsList: React.FC<MealsListProps> = ({ onOpenQuickAdd }) => {
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-bold text-[#1E2421]">
+                <h3 className="line-clamp-2 text-sm font-bold leading-snug text-[#1E2421]">
                   {items.length > 0
                     ? items
                         .slice(0, 2)
@@ -79,18 +85,24 @@ export const MealsList: React.FC<MealsListProps> = ({ onOpenQuickAdd }) => {
                         .join(' · ') + (items.length > 2 ? ` +${items.length - 2}` : '')
                     : t.meals[meal.meal_type]}
                 </h3>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-semibold text-[#5F6B66] tabular-nums">
-                  <span>P {meal.protein_g}g</span>
-                  <span>C {meal.carbs_g}g</span>
-                  <span>F {meal.fat_g}g</span>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#5F6B66] tabular-nums">
                   <span>
-                    {locale === 'vi' ? 'Xơ' : 'Fib'} {meal.fiber_g}g
+                    {t.macros.shortProtein} {meal.protein_g}g
+                  </span>
+                  <span>
+                    {t.macros.shortCarbs} {meal.carbs_g}g
+                  </span>
+                  <span>
+                    {t.macros.shortFat} {meal.fat_g}g
+                  </span>
+                  <span>
+                    {t.macros.shortFiber} {meal.fiber_g}g
                   </span>
                 </div>
               </div>
               <div className="shrink-0 text-right">
                 <div className="text-base font-bold text-[#1E2421] tabular-nums">
-                  {meal.total_kcal}
+                  {formatNumber(meal.total_kcal, locale)}
                 </div>
                 <div className="text-[10px] font-semibold text-[#7C8782]">kcal</div>
               </div>
@@ -119,7 +131,7 @@ export const MealsList: React.FC<MealsListProps> = ({ onOpenQuickAdd }) => {
               )}
               {meal.hydration_bonus_ml > 0 && (
                 <span className="rounded-full bg-[#EBF5FD] px-2 py-0.5 text-[10px] font-semibold text-[#1F6DA8] tabular-nums">
-                  +{meal.hydration_bonus_ml} ml
+                  +{formatNumber(meal.hydration_bonus_ml, locale)} ml
                 </span>
               )}
             </div>
@@ -185,7 +197,7 @@ export const MealsList: React.FC<MealsListProps> = ({ onOpenQuickAdd }) => {
                   )}
                 </div>
                 <span className="shrink-0 font-semibold tabular-nums text-[#5F6B66]">
-                  {item.kcal} kcal
+                  {formatNumber(item.kcal, locale)} kcal
                 </span>
               </div>
             ))}
@@ -222,46 +234,46 @@ export const MealsList: React.FC<MealsListProps> = ({ onOpenQuickAdd }) => {
                 <span className="text-xs font-bold uppercase tracking-wide text-[#5F6B66]">
                   {t.meals[group]}
                 </span>
-                <div className="flex items-center gap-2">
-                  {groupKcal > 0 && (
+                {groupMeals.length > 0 && (
+                  <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold tabular-nums text-[#5F6B66]">
-                      {groupKcal.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} kcal
+                      {formatNumber(groupKcal, locale)} kcal
                     </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onOpenQuickAdd(group)}
-                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#2F7D63] hover:underline cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {locale === 'vi' ? 'Thêm' : 'Add'}
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => onOpenQuickAdd(group)}
+                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#2F7D63] hover:underline cursor-pointer"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      {locale === 'vi' ? 'Thêm' : 'Add'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {groupMeals.length > 0 ? (
                 <div className="space-y-2.5">{groupMeals.map(renderMealCard)}</div>
               ) : (
-                <div className="flex items-center justify-between rounded-2xl border border-dashed border-[#DFDCD2] bg-white/65 px-3.5 py-3">
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-[#DFDCD2] bg-white/65 px-3.5 py-3">
                   <span className="text-xs font-medium text-[#7C8782]">
                     {t.dashboard.noMealsYet}
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenQuickAdd(group)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2D9] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#1E2421] hover:border-[#2F7D63]/40 cursor-pointer"
+                    >
+                      <Plus className="h-3 w-3 text-[#2F7D63]" />
+                      {locale === 'vi' ? 'Thêm nhanh' : 'Quick Add'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => setCameraOpen(true)}
                       className="inline-flex items-center gap-1 rounded-xl bg-[#EAF4F0] px-2.5 py-1.5 text-[11px] font-semibold text-[#2F7D63] hover:bg-[#DBECE4] cursor-pointer"
                     >
                       <Camera className="h-3 w-3" />
-                      {locale === 'vi' ? 'Chụp' : 'Scan'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenQuickAdd(group)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2D9] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#5F6B66] hover:text-[#1E2421] cursor-pointer"
-                    >
-                      <Plus className="h-3 w-3" />
-                      {locale === 'vi' ? 'Nhập nhanh' : 'Text'}
+                      {locale === 'vi' ? 'Chụp ảnh' : 'Camera'}
                     </button>
                   </div>
                 </div>

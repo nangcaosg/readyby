@@ -90,19 +90,47 @@ export const BmiIndicatorCard: React.FC<BmiIndicatorCardProps> = ({ variant = 'f
         />
       </div>
 
-      {showTicks && (
+      {showTicks ? (
         <div className="relative h-3.5 text-[10px] font-semibold text-[#7C8782] tabular-nums">
           <span className="absolute left-0">15</span>
           <span className="absolute -translate-x-1/2" style={{ left: '25%' }}>
             18.5
           </span>
           <span className="absolute -translate-x-1/2 text-[#2F7D63]" style={{ left: '57.14%' }}>
-            23.0
+            23
           </span>
           <span className="absolute -translate-x-1/2" style={{ left: '71.43%' }}>
-            25.0
+            25
           </span>
           <span className="absolute right-0">29+</span>
+        </div>
+      ) : (
+        <div className="space-y-1.5">
+          <div className="relative h-3.5 text-[9.5px] font-semibold text-[#7C8782] tabular-nums">
+            <span className="absolute -translate-x-1/2" style={{ left: '25%' }}>
+              18.5
+            </span>
+            <span className="absolute -translate-x-1/2 text-[#2F7D63]" style={{ left: '57.14%' }}>
+              23
+            </span>
+            <span className="absolute -translate-x-1/2 text-[#B7791F]" style={{ left: '71.43%' }}>
+              25
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10px] font-medium text-[#6C7772]">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#3B9AE1]/75" />
+              {t.bmi.legendUnderweight}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#225E4A] font-semibold">
+              <span className="h-2 w-2 rounded-full bg-[#2F7D63]/85" />
+              {t.bmi.legendHealthy}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#E5A13B]/85" />
+              {t.bmi.legendAbove}
+            </span>
+          </div>
         </div>
       )}
     </div>

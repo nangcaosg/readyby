@@ -98,6 +98,10 @@ interface ReadyByContextValue {
   setShowOnboarding: (open: boolean) => void;
   cameraOpen: boolean;
   setCameraOpen: (open: boolean) => void;
+  hydrationSheetOpen: boolean;
+  hydrationSheetTab: 'drink' | 'detail';
+  openHydrationSheet: (tab?: 'drink' | 'detail') => void;
+  closeHydrationSheet: () => void;
   recalibrateModalOpen: boolean;
   setRecalibrateModalOpen: (open: boolean) => void;
   toastMessage: string | null;
@@ -112,7 +116,7 @@ interface ReadyByContextValue {
     currentWeightKg?: number;
     workEndMinute?: number;
   }) => void;
-  skipOnboardingToDemo: () => void;
+  skipOnboardingToDemo: (profilePatch?: Partial<Profile>) => void;
   saveHandCalibration: (params: {
     fist_width_mm: number;
     fist_length_mm: number;
@@ -158,7 +162,18 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [db, setDb] = useState<ReadyByDatabase>(() => loadDatabase());
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [hydrationSheetOpen, setHydrationSheetOpen] = useState(false);
+  const [hydrationSheetTab, setHydrationSheetTab] = useState<'drink' | 'detail'>('drink');
   const [recalibrateModalOpen, setRecalibrateModalOpen] = useState(false);
+
+  const openHydrationSheet = useCallback((tab: 'drink' | 'detail' = 'drink') => {
+    setHydrationSheetTab(tab);
+    setHydrationSheetOpen(true);
+  }, []);
+
+  const closeHydrationSheet = useCallback(() => {
+    setHydrationSheetOpen(false);
+  }, []);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<{ id: string; email: string | null } | null>(null);
   const [syncStatus, setSyncStatus] = useState<CloudSyncState['syncStatus']>(
@@ -402,21 +417,32 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
 
         let nextWeights = prev.weight_logs;
-        const seededStartW = prev.countdown_goals[0]?.start_weight_kg ?? 47.5;
+        const latestFasted = prev.weight_logs
+          .filter((w) => w.is_morning_fasted)
+          .sort((a, b) => b.logged_date.localeCompare(a.logged_date))[0];
+        const baselineWeight = latestFasted?.weight_kg ?? prev.countdown_goals[0]?.start_weight_kg ?? 47.5;
         if (
           params.currentWeightKg &&
           params.currentWeightKg > 25 &&
-          Math.abs(params.currentWeightKg - seededStartW) > 0.05
+          Math.abs(params.currentWeightKg - baselineWeight) > 0.05
         ) {
-          const hasToday = prev.weight_logs.some(
+          const roundedW = Number(params.currentWeightKg.toFixed(1));
+          const todayIdx = prev.weight_logs.findIndex(
             (w) => w.logged_date === todayISO && w.is_morning_fasted
           );
-          if (!hasToday) {
+          if (todayIdx >= 0) {
+            const updatedWeight: WeightLog = {
+              ...prev.weight_logs[todayIdx],
+              weight_kg: roundedW,
+            };
+            if (authUser) void syncWeightLogToSupabase(updatedWeight);
+            nextWeights = prev.weight_logs.map((w, i) => (i === todayIdx ? updatedWeight : w));
+          } else {
             const newWeight: WeightLog = {
               id: makeId(),
               user_id: updatedProfile.id,
               logged_date: todayISO,
-              weight_kg: Number(params.currentWeightKg.toFixed(1)),
+              weight_kg: roundedW,
               is_morning_fasted: true,
               note:
                 updatedProfile.locale === 'vi'
@@ -446,16 +472,26 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [authUser, syncTodaySummary, todayISO]
   );
 
-  const skipOnboardingToDemo = useCallback(() => {
-    setDb((prev) => ({
-      ...prev,
-      client_meta: {
-        ...prev.client_meta,
-        onboarding_completed: true,
-      },
-    }));
-    setActiveTab('home');
-  }, []);
+  const skipOnboardingToDemo = useCallback(
+    (profilePatch?: Partial<Profile>) => {
+      setDb((prev) => {
+        const updatedProfile = profilePatch
+          ? { ...prev.profiles[0], ...profilePatch }
+          : prev.profiles[0];
+        if (profilePatch && authUser) void syncProfileToSupabase(updatedProfile);
+        return syncTodaySummary({
+          ...prev,
+          profiles: [updatedProfile],
+          client_meta: {
+            ...prev.client_meta,
+            onboarding_completed: true,
+          },
+        });
+      });
+      setActiveTab('home');
+    },
+    [authUser, syncTodaySummary]
+  );
 
   const saveHandCalibration = useCallback(
     (params: {
@@ -1015,6 +1051,10 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setShowOnboarding,
     cameraOpen,
     setCameraOpen,
+    hydrationSheetOpen,
+    hydrationSheetTab,
+    openHydrationSheet,
+    closeHydrationSheet,
     recalibrateModalOpen,
     setRecalibrateModalOpen,
     toastMessage,

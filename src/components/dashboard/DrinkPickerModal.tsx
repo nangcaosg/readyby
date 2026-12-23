@@ -8,6 +8,7 @@ import {
   getSmartHydrationReminderStatus,
 } from '../../services/nutritionEngine';
 import type { DrinkType } from '../../types/database';
+import { formatNumber } from '../../utils/formatters';
 
 interface DrinkPickerModalProps {
   open: boolean;
@@ -57,7 +58,7 @@ export const DrinkPickerModal: React.FC<DrinkPickerModalProps> = ({
 
   const calc = calculateDrinkHydration(selectedDrink, volumeMl);
   const ratioPct = Math.round(calc.hydration_ratio * 100);
-  const fmt = (n: number) => n.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US');
+  const fmt = (n: number) => formatNumber(n, locale);
 
   const mealBonusMl = todayMeals.reduce((sum, m) => sum + (m.hydration_bonus_ml || 0), 0);
   const hotDayBonusMl = isHotDayToday ? 300 : 0;

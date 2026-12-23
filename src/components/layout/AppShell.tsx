@@ -1,19 +1,22 @@
 import React from 'react';
-import { BarChart3, Camera, Home, User } from 'lucide-react';
-import { useReadyBy, type ActiveTab } from '../../context/ReadyByContext';
+import { BarChart3, Camera, Droplets, Home, User } from 'lucide-react';
+import { useReadyBy } from '../../context/ReadyByContext';
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
-  const { activeTab, setActiveTab, setCameraOpen, locale, setLocale, t } = useReadyBy();
-
-  const navItems: Array<{ id: ActiveTab; label: string; icon: React.ReactNode }> = [
-    { id: 'home', label: t.nav.home, icon: <Home className="h-5 w-5" /> },
-    { id: 'insights', label: t.nav.insights, icon: <BarChart3 className="h-5 w-5" /> },
-    { id: 'profile', label: t.nav.profile, icon: <User className="h-5 w-5" /> },
-  ];
+  const {
+    activeTab,
+    setActiveTab,
+    setCameraOpen,
+    hydrationSheetOpen,
+    openHydrationSheet,
+    locale,
+    setLocale,
+    t,
+  } = useReadyBy();
 
   return (
     <div className="min-h-dvh w-full flex justify-center sm:py-5 sm:px-4">
@@ -67,74 +70,97 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           </div>
         </header>
 
-        {/* Scrollable Screen Content */}
-        <main className="flex-1 px-4 pt-4 pb-28">{children}</main>
+        {/* Scrollable Screen Content with generous bottom safe padding for centered Camera FAB */}
+        <main className="flex-1 px-4 pt-4 pb-32">{children}</main>
 
-        {/* Clean Bottom Navigation with Centered Elevated Camera FAB */}
+        {/* Symmetric 5-Column Bottom Navigation with Exact 50% Centered Camera FAB */}
         <nav
           aria-label="Main navigation"
-          className="fixed sm:sticky bottom-0 inset-x-0 z-30 mx-auto w-full max-w-[440px] border-t border-[#ECEAE3] bg-white/95 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md"
+          className="fixed sm:sticky bottom-0 inset-x-0 z-30 mx-auto w-full max-w-[440px] border-t border-[#ECEAE3] bg-white/95 px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md"
         >
-          <div className="grid grid-cols-4 items-end gap-1">
-            {/* Home */}
+          <div className="grid grid-cols-5 items-end">
+            {/* Slot 1: Home */}
             <button
               id="nav-tab-home"
               type="button"
               onClick={() => setActiveTab('home')}
-              className={`flex flex-col items-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                activeTab === 'home'
+              className={`flex flex-col items-center justify-end gap-1 py-1 rounded-xl transition-colors cursor-pointer ${
+                activeTab === 'home' && !hydrationSheetOpen
                   ? 'text-[#2F7D63]'
                   : 'text-[#7C8782] hover:text-[#1E2421]'
               }`}
             >
-              {navItems[0].icon}
-              <span className="text-[11px] font-semibold">{navItems[0].label}</span>
+              <Home className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold leading-none whitespace-nowrap">
+                {t.nav.home}
+              </span>
             </button>
 
-            {/* Centered Prominent Smart Camera Trigger (Spans middle-left & middle-right visually balanced) */}
-            <div className="col-span-1 flex flex-col items-center">
-              <button
-                id="open-smart-camera-btn"
-                type="button"
-                onClick={() => setCameraOpen(true)}
-                aria-label={t.nav.camera}
-                className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-[#2F7D63] text-white shadow-[0_10px_24px_-6px_rgba(47,125,99,0.55)] ring-4 ring-[#FAF9F6] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
-              >
-                <Camera className="h-6 w-6" />
-              </button>
-              <span className="mt-1 text-[11px] font-semibold text-[#2F7D63]">
-                {t.nav.camera}
-              </span>
-            </div>
-
-            {/* Insights */}
+            {/* Slot 2: Insights */}
             <button
               id="nav-tab-insights"
               type="button"
               onClick={() => setActiveTab('insights')}
-              className={`flex flex-col items-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                activeTab === 'insights'
+              className={`flex flex-col items-center justify-end gap-1 py-1 rounded-xl transition-colors cursor-pointer ${
+                activeTab === 'insights' && !hydrationSheetOpen
                   ? 'text-[#2F7D63]'
                   : 'text-[#7C8782] hover:text-[#1E2421]'
               }`}
             >
-              {navItems[1].icon}
-              <span className="text-[11px] font-semibold">{navItems[1].label}</span>
+              <BarChart3 className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold leading-none whitespace-nowrap">
+                {t.nav.insights}
+              </span>
             </button>
 
-            {/* Profile */}
+            {/* Slot 3 (Exact 50% Center): Elevated Smart Camera FAB */}
+            <div className="flex flex-col items-center justify-end pb-1">
+              <button
+                id="open-smart-camera-btn"
+                type="button"
+                onClick={() => setCameraOpen(true)}
+                aria-label={t.camera.title}
+                className="-mt-7 mb-1 flex h-14 w-14 items-center justify-center rounded-full bg-[#2F7D63] text-white shadow-[0_10px_24px_-6px_rgba(47,125,99,0.55)] ring-4 ring-[#FAF9F6] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                <Camera className="h-6 w-6" />
+              </button>
+              <span className="text-[10.5px] font-semibold leading-none text-[#2F7D63] whitespace-nowrap">
+                {t.nav.camera}
+              </span>
+            </div>
+
+            {/* Slot 4: Quick Hydration Sheet */}
+            <button
+              id="nav-tab-hydration"
+              type="button"
+              onClick={() => openHydrationSheet('drink')}
+              className={`flex flex-col items-center justify-end gap-1 py-1 rounded-xl transition-colors cursor-pointer ${
+                hydrationSheetOpen
+                  ? 'text-[#3B9AE1]'
+                  : 'text-[#7C8782] hover:text-[#1E2421]'
+              }`}
+            >
+              <Droplets className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold leading-none whitespace-nowrap">
+                {t.nav.hydration}
+              </span>
+            </button>
+
+            {/* Slot 5: Profile */}
             <button
               id="nav-tab-profile"
               type="button"
               onClick={() => setActiveTab('profile')}
-              className={`flex flex-col items-center gap-1 py-1.5 rounded-xl transition-colors cursor-pointer ${
-                activeTab === 'profile'
+              className={`flex flex-col items-center justify-end gap-1 py-1 rounded-xl transition-colors cursor-pointer ${
+                activeTab === 'profile' && !hydrationSheetOpen
                   ? 'text-[#2F7D63]'
                   : 'text-[#7C8782] hover:text-[#1E2421]'
               }`}
             >
-              {navItems[2].icon}
-              <span className="text-[11px] font-semibold">{navItems[2].label}</span>
+              <User className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold leading-none whitespace-nowrap">
+                {t.nav.profile}
+              </span>
             </button>
           </div>
         </nav>

@@ -3,7 +3,6 @@ import {
   Camera,
   Check,
   Droplets,
-  Hand,
   Leaf,
   Mic,
   Plus,
@@ -24,6 +23,8 @@ import {
   type VisionMealAnalysisResult,
 } from '../../services/visionService';
 import type { CameraMealPreset, MealItemSource, MealType } from '../../types/database';
+import { formatNumber } from '../../utils/formatters';
+import { ClosedFistIcon } from '../shared/ClosedFistIcon';
 
 type CameraMode = 'precision' | 'quick';
 type CameraPhase = 'capture' | 'analyzing' | 'privacy_warning' | 'result';
@@ -428,32 +429,32 @@ export const SmartCameraModal: React.FC = () => {
           {phase === 'capture' && (
             <div className="space-y-4 animate-fade-up">
               {/* Precision Mode vs Quick Mode Toggle */}
-              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#E5E2D9] bg-white p-1">
+              <div className="grid grid-cols-[1.45fr_1fr] gap-1.5 rounded-2xl border border-[#E5E2D9] bg-white p-1">
                 <button
                   id="camera-mode-precision"
                   type="button"
                   onClick={() => setMode('precision')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                     mode === 'precision'
                       ? 'bg-[#2F7D63] text-white shadow-xs'
                       : 'text-[#5F6B66] hover:text-[#1E2421]'
                   }`}
                 >
-                  <Hand className="h-3.5 w-3.5" />
-                  {t.camera.precisionMode}
+                  <ClosedFistIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t.camera.precisionMode}</span>
                 </button>
                 <button
                   id="camera-mode-quick"
                   type="button"
                   onClick={() => setMode('quick')}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
                     mode === 'quick'
                       ? 'bg-[#2F7D63] text-white shadow-xs'
                       : 'text-[#5F6B66] hover:text-[#1E2421]'
                   }`}
                 >
-                  <Zap className="h-3.5 w-3.5" />
-                  {t.camera.quickMode}
+                  <Zap className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t.camera.quickMode}</span>
                 </button>
               </div>
 
@@ -471,7 +472,7 @@ export const SmartCameraModal: React.FC = () => {
 
                     {mode === 'precision' && (
                       <div className="flex h-24 w-20 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#6EE0B8] bg-[#2F7D63]/25 px-2 text-center animate-soft-pop">
-                        <Hand className="h-6 w-6 text-[#8BF0CB]" />
+                        <ClosedFistIcon className="h-6 w-6 text-[#8BF0CB]" />
                         <span className="mt-1 text-[10px] font-semibold leading-tight text-[#D7FBE9]">
                           {locale === 'vi' ? 'Đặt nắm tay' : 'Place Fist'}
                         </span>
@@ -482,7 +483,7 @@ export const SmartCameraModal: React.FC = () => {
                   {/* Calibration Status Pill */}
                   <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white/95 backdrop-blur-xs">
-                      <Hand className="h-3 w-3 text-[#6EE0B8]" />
+                      <ClosedFistIcon className="h-3.5 w-3.5 text-[#6EE0B8]" />
                       {profile.fist_width_mm && profile.fist_length_mm
                         ? t.camera.fistReady(profile.fist_width_mm, profile.fist_length_mm)
                         : t.camera.fistNotCalibrated}
@@ -671,7 +672,7 @@ export const SmartCameraModal: React.FC = () => {
                         </span>
                       )}
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4F0] px-2.5 py-0.5 text-[10px] font-bold text-[#225E4A]">
-                        <Hand className="h-3 w-3" />
+                        <ClosedFistIcon className="h-3 w-3" />
                         {mode === 'precision' && profile.fist_width_mm
                           ? t.camera.scaleUserFist(profile.fist_width_mm)
                           : t.camera.scaleQuick}
@@ -688,18 +689,24 @@ export const SmartCameraModal: React.FC = () => {
                         id="camera-live-kcal"
                         className="text-2xl font-bold text-[#1E2421] tabular-nums"
                       >
-                        {totals.kcal}
+                        {formatNumber(totals.kcal, locale)}
                       </span>
                       <span className="text-xs font-semibold text-[#5F6B66]">kcal</span>
                     </div>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold text-[#5F6B66] tabular-nums">
-                      <span>P {totals.protein_g}g</span>
-                      <span>C {totals.carbs_g}g</span>
-                      <span>F {totals.fat_g}g</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-[#5F6B66] tabular-nums">
+                      <span>
+                        {t.macros.shortProtein} {totals.protein_g}g
+                      </span>
+                      <span>
+                        {t.macros.shortCarbs} {totals.carbs_g}g
+                      </span>
+                      <span>
+                        {t.macros.shortFat} {totals.fat_g}g
+                      </span>
                       <span className="inline-flex items-center gap-0.5 text-[#2F7D63]">
                         <Leaf className="h-3 w-3" />
-                        {totals.fiber_g}g
+                        {t.macros.shortFiber} {totals.fiber_g}g
                       </span>
                     </div>
                   </div>
@@ -931,7 +938,7 @@ export const SmartCameraModal: React.FC = () => {
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2F7D63] py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#225E4A] cursor-pointer"
             >
               <Check className="h-4 w-4" />
-              {t.camera.saveMealCta} · {totals.kcal} kcal
+              {t.camera.saveMealCta} · {formatNumber(totals.kcal, locale)} kcal
             </button>
           </div>
         )}

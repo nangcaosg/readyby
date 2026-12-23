@@ -4,8 +4,6 @@ import {
   Calendar,
   Download,
   Flame,
-  Globe,
-  Hand,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -23,9 +21,10 @@ import {
   SAFE_WEIGHT_LOSS_KCAL_FLOOR,
 } from '../../services/nutritionEngine';
 import type { GoalType } from '../../types/database';
+import { formatDisplayDate, formatNumber } from '../../utils/formatters';
 import { BiologicalSexSelector } from '../shared/BiologicalSexSelector';
-import { BmiIndicatorCard } from '../shared/BmiIndicatorCard';
-import { HydrationChallengeCard } from '../shared/HydrationChallengeCard';
+import { ClosedFistIcon } from '../shared/ClosedFistIcon';
+import { StyledSelect } from '../shared/StyledSelect';
 import { CloudSyncCard } from './CloudSyncCard';
 
 const GOAL_TYPES: GoalType[] = ['weight_loss', 'more_veggies', 'high_protein', 'low_sodium'];
@@ -37,7 +36,6 @@ export const ProfileScreen: React.FC = () => {
     weightLogs,
     db,
     locale,
-    setLocale,
     t,
     updateProfile,
     updateGoal,
@@ -143,12 +141,9 @@ export const ProfileScreen: React.FC = () => {
     showToast(t.common.savedToast);
   };
 
+  const formattedGoalDate = formatDisplayDate(activeGoal.target_date, locale);
   const formattedCalDate = profile.calibrated_at
-    ? new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(new Date(profile.calibrated_at))
+    ? formatDisplayDate(profile.calibrated_at, locale)
     : null;
 
   const parsedEditingKcal = Math.max(
@@ -195,7 +190,7 @@ export const ProfileScreen: React.FC = () => {
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5F6B66] tabular-nums">
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5 text-[#2F7D63]" />
-                  {activeGoal.target_date}
+                  {formattedGoalDate}
                 </span>
                 <span>
                   {activeGoal.start_weight_kg?.toFixed(1)} kg →{' '}
@@ -210,7 +205,7 @@ export const ProfileScreen: React.FC = () => {
               <div className="rounded-xl border border-[#F0EFE9] bg-[#FAF9F6] p-3">
                 <div className="text-[11px] text-[#5F6B66]">{t.profile.dailyTarget}</div>
                 <div className="mt-0.5 text-base font-bold text-[#1E2421] tabular-nums">
-                  {activeGoal.daily_kcal_target.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} kcal
+                  {formatNumber(activeGoal.daily_kcal_target, locale)} kcal
                 </div>
               </div>
               <div className="rounded-xl border border-[#F0EFE9] bg-[#FAF9F6] p-3">
@@ -240,17 +235,17 @@ export const ProfileScreen: React.FC = () => {
               <label className="text-[11px] font-semibold text-[#5F6B66]">
                 {t.onboarding.goalTypeLabel}
               </label>
-              <select
+              <StyledSelect
                 value={goalType}
                 onChange={(e) => setGoalType(e.target.value as GoalType)}
-                className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 py-2 text-xs font-semibold text-[#1E2421]"
+                wrapperClassName="mt-1"
               >
                 {GOAL_TYPES.map((g) => (
                   <option key={g} value={g}>
                     {t.goals[g]}
                   </option>
                 ))}
-              </select>
+              </StyledSelect>
             </div>
 
             <div>
@@ -261,7 +256,7 @@ export const ProfileScreen: React.FC = () => {
                 type="date"
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 py-2 text-xs font-semibold tabular-nums text-[#1E2421]"
+                className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 py-2 text-xs font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -275,7 +270,7 @@ export const ProfileScreen: React.FC = () => {
                   step="0.1"
                   value={startWeight}
                   onChange={(e) => setStartWeight(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2.5 py-2 text-sm font-semibold tabular-nums text-[#1E2421]"
+                  className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2.5 py-2 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                 />
               </div>
               <div>
@@ -287,7 +282,7 @@ export const ProfileScreen: React.FC = () => {
                   step="0.1"
                   value={targetWeight}
                   onChange={(e) => setTargetWeight(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2.5 py-2 text-sm font-semibold tabular-nums text-[#1E2421]"
+                  className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2.5 py-2 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
@@ -309,17 +304,23 @@ export const ProfileScreen: React.FC = () => {
                   className="w-22 rounded-xl border border-[#2F7D63]/30 bg-white px-2.5 py-1 text-right text-sm font-bold tabular-nums text-[#1E2421]"
                 />
               </div>
-              <input
-                id="profile-kcal-slider"
-                type="range"
-                min={SAFE_WEIGHT_LOSS_KCAL_FLOOR}
-                max={3000}
-                step={10}
-                value={Math.min(3000, parsedEditingKcal)}
-                onChange={(e) => setDailyKcal(e.target.value)}
-                className="readyby-slider w-full"
-              />
-              <div className="flex items-center justify-between gap-2 text-[10px]">
+              <div>
+                <input
+                  id="profile-kcal-slider"
+                  type="range"
+                  min={SAFE_WEIGHT_LOSS_KCAL_FLOOR}
+                  max={3000}
+                  step={10}
+                  value={Math.min(3000, parsedEditingKcal)}
+                  onChange={(e) => setDailyKcal(e.target.value)}
+                  className="readyby-slider w-full"
+                />
+                <div className="mt-1 flex items-center justify-between text-[10px] font-semibold text-[#5F6B66] tabular-nums">
+                  <span>{formatNumber(SAFE_WEIGHT_LOSS_KCAL_FLOOR, locale)} kcal</span>
+                  <span>{formatNumber(3000, locale)} kcal</span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
                 <span className="font-semibold text-[#3E6356] tabular-nums">
                   {t.biologicalSex.bmrTdeeLine(suggestedEnergy.bmr, suggestedEnergy.tdee)}
                 </span>
@@ -353,7 +354,7 @@ export const ProfileScreen: React.FC = () => {
         )}
       </section>
 
-      {/* Inclusive Biological Sex & Mifflin-St Jeor Calorie Estimate Card */}
+      {/* 2. Inclusive Biological Sex & Mifflin-St Jeor Calorie Estimate Card */}
       <section
         id="profile-bio-sex-card"
         className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-2xs space-y-3"
@@ -384,19 +385,16 @@ export const ProfileScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* Live BMI Indicator (Current vs Target — strictly sex-independent) */}
-      <BmiIndicatorCard variant="full" />
-
-      {/* 2. One-Time Hand Calibration Card */}
+      {/* 3. One-Time Hand Calibration Card */}
       <section className="rounded-[24px] border border-[#2F7D63]/20 bg-gradient-to-br from-white to-[#EFF7F3] p-4 shadow-2xs space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-[#1E2421] min-w-0">
-            <Hand className="h-4 w-4 shrink-0 text-[#2F7D63]" />
+            <ClosedFistIcon className="h-4 w-4 shrink-0 text-[#2F7D63]" />
             <span className="truncate">{t.profile.handCardTitle}</span>
           </div>
           {profile.fist_width_mm && (
-            <span className="shrink-0 rounded-full bg-[#EAF4F0] px-2.5 py-0.5 text-[10px] font-bold text-[#225E4A]">
-              USER_FIST
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[#EAF4F0] px-2.5 py-0.5 text-[10px] font-bold text-[#225E4A]">
+              {t.profile.calibratedFistBadge}
             </span>
           )}
         </div>
@@ -436,12 +434,12 @@ export const ProfileScreen: React.FC = () => {
           onClick={() => setRecalibrateModalOpen(true)}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#2F7D63]/30 bg-white py-2.5 text-xs font-bold text-[#2F7D63] hover:bg-[#EAF4F0] cursor-pointer"
         >
-          <Hand className="h-3.5 w-3.5" />
+          <ClosedFistIcon className="h-3.5 w-3.5" />
           {profile.fist_width_mm ? t.profile.recalibrateBtn : t.profile.calibrateNowBtn}
         </button>
       </section>
 
-      {/* 3. Smart Hydration Office-Hours Settings */}
+      {/* 4. Smart Hydration Office-Hours Settings */}
       <section className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-2xs space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-bold text-[#1E2421] min-w-0">
@@ -471,7 +469,7 @@ export const ProfileScreen: React.FC = () => {
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-[#5F6B66]">{t.onboarding.baseWaterLabel}</span>
             <span className="font-bold text-[#237BC0] tabular-nums">
-              {profile.base_water_ml.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} ml
+              {formatNumber(profile.base_water_ml, locale)} ml
             </span>
           </div>
           <input
@@ -490,53 +488,56 @@ export const ProfileScreen: React.FC = () => {
             <label className="text-[10px] font-semibold text-[#5F6B66]">
               {t.onboarding.fromHour}
             </label>
-            <select
+            <StyledSelect
               value={profile.work_start_hour}
               onChange={(e) => updateProfile({ work_start_hour: Number(e.target.value) })}
-              className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2 py-2 text-xs font-semibold tabular-nums text-[#1E2421]"
+              wrapperClassName="mt-1"
+              className="pl-2.5 pr-7 tabular-nums"
             >
               {[7, 8, 9, 10].map((h) => (
                 <option key={h} value={h}>
                   {String(h).padStart(2, '0')}:00
                 </option>
               ))}
-            </select>
+            </StyledSelect>
           </div>
           <div>
             <label className="text-[10px] font-semibold text-[#5F6B66]">
               {t.onboarding.toHour}
             </label>
-            <select
+            <StyledSelect
               value={`${profile.work_end_hour}:${db.client_meta.work_end_minute}`}
               onChange={(e) => {
                 const [hh, mm] = e.target.value.split(':').map(Number);
                 updateProfile({ work_end_hour: hh });
                 setWorkEndMinute(mm);
               }}
-              className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2 py-2 text-xs font-semibold tabular-nums text-[#1E2421]"
+              wrapperClassName="mt-1"
+              className="pl-2.5 pr-7 tabular-nums"
             >
               <option value="17:00">17:00</option>
               <option value="17:30">17:30</option>
               <option value="18:00">18:00</option>
               <option value="18:30">18:30</option>
               <option value="19:00">19:00</option>
-            </select>
+            </StyledSelect>
           </div>
           <div>
             <label className="text-[10px] font-semibold text-[#5F6B66]">
               {t.onboarding.intervalLabel}
             </label>
-            <select
+            <StyledSelect
               value={profile.reminder_interval_min}
               onChange={(e) =>
                 updateProfile({ reminder_interval_min: Number(e.target.value) })
               }
-              className="mt-1 w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2 py-2 text-xs font-semibold text-[#1E2421]"
+              wrapperClassName="mt-1"
+              className="pl-2.5 pr-7 tabular-nums"
             >
-              <option value={60}>60m</option>
-              <option value={90}>90m</option>
-              <option value={120}>120m</option>
-            </select>
+              <option value={60}>{t.onboarding.intervalShort(60)}</option>
+              <option value={90}>{t.onboarding.intervalShort(90)}</option>
+              <option value={120}>{t.onboarding.intervalShort(120)}</option>
+            </StyledSelect>
           </div>
         </div>
 
@@ -606,43 +607,10 @@ export const ProfileScreen: React.FC = () => {
         </button>
       </section>
 
-      {/* Optional 7-Day Hydration Challenge */}
-      <HydrationChallengeCard />
-
-      {/* 4. Language Switcher */}
-      <section className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-2xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#1E2421] min-w-0">
-            <Globe className="h-4 w-4 shrink-0 text-[#2F7D63]" />
-            <span className="truncate">{t.profile.languageCardTitle}</span>
-          </div>
-          <div className="flex shrink-0 items-center rounded-full border border-[#E5E2D9] bg-[#FAF9F6] p-0.5">
-            <button
-              type="button"
-              onClick={() => setLocale('vi')}
-              className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
-                locale === 'vi' ? 'bg-[#2F7D63] text-white' : 'text-[#5F6B66]'
-              }`}
-            >
-              Tiếng Việt
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocale('en')}
-              className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
-                locale === 'en' ? 'bg-[#2F7D63] text-white' : 'text-[#5F6B66]'
-              }`}
-            >
-              English
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Cloud Sync & Supabase Account */}
+      {/* 5. Cloud Sync & AI Card */}
       <CloudSyncCard />
 
-      {/* 5. Privacy & Data Controls */}
+      {/* 6. Privacy & Data Controls */}
       <section className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-2xs space-y-3">
         <div className="flex items-center gap-2 text-sm font-bold text-[#1E2421]">
           <ShieldCheck className="h-4 w-4 text-[#2F7D63]" />

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useReadyBy } from '../../context/ReadyByContext';
+import { formatNumber } from '../../utils/formatters';
 
 export const CalorieMacroCard: React.FC = () => {
   const { activeGoal, todaySummary, locale, t } = useReadyBy();
@@ -53,7 +54,7 @@ export const CalorieMacroCard: React.FC = () => {
     },
   ];
 
-  const numFmt = (n: number) => n.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US');
+  const numFmt = (n: number) => formatNumber(n, locale);
 
   return (
     <section

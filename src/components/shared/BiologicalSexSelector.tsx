@@ -26,7 +26,7 @@ export const BiologicalSexSelector: React.FC<BiologicalSexSelectorProps> = ({
       <div
         role="radiogroup"
         aria-label={t.biologicalSex.label}
-        className="grid grid-cols-[1fr_1fr_1.9fr] gap-1.5 rounded-2xl border border-[#E5E2D9] bg-[#FAF9F6] p-1"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#E5E2D9] bg-[#FAF9F6] p-1"
       >
         {SEX_OPTIONS.map((opt) => {
           const active = value === opt;
@@ -37,8 +37,10 @@ export const BiologicalSexSelector: React.FC<BiologicalSexSelectorProps> = ({
               type="button"
               role="radio"
               aria-checked={active}
+              aria-label={t.biologicalSex.fullOptions[opt]}
+              title={t.biologicalSex.fullOptions[opt]}
               onClick={() => onChange(opt)}
-              className={`rounded-xl px-2 py-2 text-center text-[11px] font-semibold leading-tight transition-all cursor-pointer ${
+              className={`rounded-xl px-2 py-2 text-center text-xs font-semibold leading-tight transition-all cursor-pointer whitespace-nowrap ${
                 active
                   ? 'bg-[#2F7D63] text-white shadow-2xs'
                   : 'text-[#5F6B66] hover:bg-white hover:text-[#1E2421]'

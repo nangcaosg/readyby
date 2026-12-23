@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Camera, CheckCircle2, Hand, Minus, Plus, RotateCcw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { Camera, CheckCircle2, Minus, Plus, RotateCcw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
 import { CALIBRATION_OBJECTS, type TranslationBundle } from '../../i18n/translations';
 import { compressImageForUpload } from '../../services/imageCompressor';
 import { calibrateHandWithGemini } from '../../services/visionService';
 import type { CalibrationRef, Locale } from '../../types/database';
+import { ClosedFistIcon } from '../shared/ClosedFistIcon';
 
 interface HandCalibrationStepProps {
   locale: Locale;
@@ -179,7 +180,7 @@ export const HandCalibrationStep: React.FC<HandCalibrationStepProps> = ({
                   : 'border-[#2F7D63]/50 bg-[#EAF4F0]/50'
               }`}
             >
-              <Hand className="h-9 w-9 text-[#2F7D63]" />
+              <ClosedFistIcon className="h-9 w-9 text-[#2F7D63]" />
               <span className="absolute -bottom-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#2F7D63] shadow-2xs border border-[#2F7D63]/20 tabular-nums">
                 {phase === 'done' ? `${widthMm} mm` : 'W × L'}
               </span>

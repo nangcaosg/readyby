@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { SmartCameraModal } from './components/camera/SmartCameraModal';
+import { DrinkPickerModal } from './components/dashboard/DrinkPickerModal';
 import { HomeDashboard } from './components/dashboard/HomeDashboard';
 import { InsightsScreen } from './components/insights/InsightsScreen';
 import { AppShell } from './components/layout/AppShell';
@@ -14,6 +15,9 @@ const ReadyByAppContent: React.FC = () => {
   const {
     showOnboarding,
     activeTab,
+    hydrationSheetOpen,
+    hydrationSheetTab,
+    closeHydrationSheet,
     recalibrateModalOpen,
     setRecalibrateModalOpen,
     profile,
@@ -22,6 +26,10 @@ const ReadyByAppContent: React.FC = () => {
     saveHandCalibration,
     showToast,
   } = useReadyBy();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [activeTab, showOnboarding]);
 
   if (showOnboarding) {
     return (
@@ -41,6 +49,12 @@ const ReadyByAppContent: React.FC = () => {
       </AppShell>
 
       <SmartCameraModal />
+
+      <DrinkPickerModal
+        open={hydrationSheetOpen}
+        initialTab={hydrationSheetTab}
+        onClose={closeHydrationSheet}
+      />
 
       {/* Standalone Hand Recalibration Modal launched from Profile or Smart Camera */}
       {recalibrateModalOpen && (

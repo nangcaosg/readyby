@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
+import { formatDisplayDate, formatNumber, formatShortAxisDate } from '../../utils/formatters';
 import { BmiIndicatorCard } from '../shared/BmiIndicatorCard';
 import { HydrationChallengeCard } from '../shared/HydrationChallengeCard';
 import { WeightLogModal } from './WeightLogModal';
@@ -30,15 +31,6 @@ export const InsightsScreen: React.FC = () => {
     () =>
       new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
         weekday: 'short',
-      }),
-    [locale]
-  );
-
-  const shortDateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-        day: '2-digit',
-        month: '2-digit',
       }),
     [locale]
   );
@@ -74,13 +66,13 @@ export const InsightsScreen: React.FC = () => {
               : s.fiber_g;
         return {
           day: isToday ? t.common.today : shortDayFormatter.format(d),
-          dateLabel: shortDateFormatter.format(d),
+          dateLabel: formatShortAxisDate(s.summary_date, locale),
           value,
           target: metricConfig.target,
           isToday,
         };
       }),
-    [last7Summaries, metric, metricConfig.target, shortDateFormatter, shortDayFormatter, t.common.today]
+    [last7Summaries, locale, metric, metricConfig.target, shortDayFormatter, t.common.today]
   );
 
   // Build weight chart series distinguishing morning fasted vs non-fasted reference weigh-ins
@@ -88,14 +80,14 @@ export const InsightsScreen: React.FC = () => {
     const sorted = [...weightLogs].sort((a, b) => a.logged_date.localeCompare(b.logged_date));
     return sorted.map((w) => ({
       id: w.id,
-      date: shortDateFormatter.format(new Date(`${w.logged_date}T00:00:00`)),
+      date: formatShortAxisDate(w.logged_date, locale),
       rawDate: w.logged_date,
       fasted: w.is_morning_fasted ? w.weight_kg : null,
       nonFasted: !w.is_morning_fasted ? w.weight_kg : null,
       note: localizeSeedText(w.note, locale),
       isFasted: w.is_morning_fasted,
     }));
-  }, [locale, shortDateFormatter, weightLogs]);
+  }, [locale, weightLogs]);
 
   const weightDomain = useMemo(() => {
     const vals = weightLogs.map((w) => w.weight_kg);
@@ -203,13 +195,13 @@ export const InsightsScreen: React.FC = () => {
           <span>
             {t.insights.targetLine}:{' '}
             <strong className="text-[#2F7D63] tabular-nums">
-              {metricConfig.target} {metricConfig.unit}
+              {formatNumber(metricConfig.target, locale)} {metricConfig.unit}
             </strong>
           </span>
           {metric === 'kcal' && (
             <span className="inline-flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full bg-[#2F7D63]" />
-              <span>{locale === 'vi' ? 'Đúng nhịp' : 'On pace'}</span>
+              <span>{locale === 'vi' ? 'Đúng nhịp (±8%)' : 'On pace (±8%)'}</span>
               <span className="ml-1 inline-block h-2 w-2 rounded-full bg-[#E5A13B]" />
               <span>{locale === 'vi' ? 'Linh hoạt' : 'Flex'}</span>
             </span>
@@ -218,18 +210,22 @@ export const InsightsScreen: React.FC = () => {
 
         <div className="mt-3 h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={barData} margin={{ top: 10, right: 6, left: -22, bottom: 0 }}>
+            <BarChart data={barData} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0EFE9" />
               <XAxis
                 dataKey="day"
                 interval={0}
                 axisLine={false}
                 tickLine={false}
+                tickMargin={6}
                 tick={{ fill: '#5F6B66', fontSize: 10, fontWeight: 500 }}
               />
               <YAxis
+                width={38}
                 axisLine={false}
                 tickLine={false}
+                tickMargin={4}
+                tickFormatter={(v: number) => formatNumber(v, locale)}
                 tick={{ fill: '#8E9893', fontSize: 10 }}
               />
               <Tooltip
@@ -242,7 +238,7 @@ export const InsightsScreen: React.FC = () => {
                   boxShadow: '0 8px 24px -8px rgba(30,36,33,0.16)',
                 }}
                 formatter={(val) => [
-                  `${val ?? 0} ${metricConfig.unit}`,
+                  `${formatNumber(Number(val ?? 0), locale)} ${metricConfig.unit}`,
                   metricConfig.label,
                 ]}
               />
@@ -254,7 +250,9 @@ export const InsightsScreen: React.FC = () => {
               />
               <Bar dataKey="value" radius={[8, 8, 2, 2]} maxBarSize={28}>
                 {barData.map((entry, idx) => {
-                  const isSoftFlex = metric === 'kcal' && entry.value > metricConfig.target;
+                  // Calm ±8% on-pace tolerance so slight variations stay sage green
+                  const isSoftFlex =
+                    metric === 'kcal' && entry.value > metricConfig.target * 1.08;
                   const fill = isSoftFlex
                     ? '#E5A13B'
                     : entry.isToday
@@ -302,23 +300,27 @@ export const InsightsScreen: React.FC = () => {
           </span>
         </div>
 
-        <div className="mt-3 h-48 w-full">
+        <div className="mt-3 h-52 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart
               data={weightChartData}
-              margin={{ top: 10, right: 10, left: -22, bottom: 0 }}
+              margin={{ top: 10, right: 12, left: 2, bottom: 6 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0EFE9" />
               <XAxis
                 dataKey="date"
                 axisLine={false}
                 tickLine={false}
+                tickMargin={8}
+                padding={{ left: 14, right: 12 }}
                 tick={{ fill: '#5F6B66', fontSize: 10 }}
               />
               <YAxis
+                width={32}
                 domain={weightDomain}
                 axisLine={false}
                 tickLine={false}
+                tickMargin={6}
                 tick={{ fill: '#8E9893', fontSize: 10 }}
               />
               <Tooltip
@@ -400,7 +402,7 @@ export const InsightsScreen: React.FC = () => {
                 </span>
               </div>
               <span className="text-[11px] text-[#7C8782] tabular-nums">
-                {shortDateFormatter.format(new Date(`${w.logged_date}T00:00:00`))}
+                {formatDisplayDate(w.logged_date, locale)}
               </span>
             </div>
           ))}
@@ -410,30 +412,30 @@ export const InsightsScreen: React.FC = () => {
       {/* Live BMI Indicator (Current vs Target) */}
       <BmiIndicatorCard variant="full" />
 
-      {/* 3. Weekly Nutrition Quality Summary Cards */}
+      {/* 3. Weekly Nutrition Quality Summary Cards (Unified KPI Typography) */}
       <section className="space-y-2.5">
         <h2 className="px-0.5 text-sm font-bold text-[#1E2421]">
           {t.insights.qualityTitle}
         </h2>
         <div className="grid grid-cols-2 gap-3">
           {/* Hydration Streak */}
-          <div className="rounded-2xl border border-[#3B9AE1]/20 bg-gradient-to-br from-white to-[#F0F8FE] p-3.5 shadow-2xs">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#3B9AE1]/20 bg-gradient-to-br from-white to-[#F0F8FE] p-3.5 shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#237BC0]">
-              <Droplets className="h-4 w-4 text-[#3B9AE1]" />
-              <span>{t.insights.hydrationStreak}</span>
+              <Droplets className="h-4 w-4 shrink-0 text-[#3B9AE1]" />
+              <span className="leading-snug">{t.insights.hydrationStreak}</span>
             </div>
-            <div className="mt-2 text-lg font-bold text-[#1E2421] tabular-nums">
+            <div className="mt-2 text-lg font-bold text-[#1E2421] tabular-nums leading-tight">
               {t.insights.streakDays(qualityStats.streak)}
             </div>
           </div>
 
           {/* Average Veggie Score */}
-          <div className="rounded-2xl border border-[#2F7D63]/20 bg-gradient-to-br from-white to-[#EFF7F3] p-3.5 shadow-2xs">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#2F7D63]/20 bg-gradient-to-br from-white to-[#EFF7F3] p-3.5 shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#225E4A]">
-              <Leaf className="h-4 w-4 text-[#2F7D63]" />
-              <span>{t.insights.avgVeggie}</span>
+              <Leaf className="h-4 w-4 shrink-0 text-[#2F7D63]" />
+              <span className="leading-snug">{t.insights.avgVeggie}</span>
             </div>
-            <div className="mt-2 flex items-baseline gap-1 tabular-nums">
+            <div className="mt-2 flex items-baseline gap-1 tabular-nums leading-tight">
               <span className="text-lg font-bold text-[#1E2421]">
                 {qualityStats.avgVeggie}
               </span>
@@ -442,24 +444,29 @@ export const InsightsScreen: React.FC = () => {
           </div>
 
           {/* Protein Consistency */}
-          <div className="rounded-2xl border border-[#ECEAE3] bg-white p-3.5 shadow-2xs">
+          <div className="flex flex-col justify-between rounded-2xl border border-[#ECEAE3] bg-white p-3.5 shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#5F6B66]">
-              <Flame className="h-4 w-4 text-[#2F7D63]" />
-              <span>{t.insights.proteinConsistency}</span>
+              <Flame className="h-4 w-4 shrink-0 text-[#2F7D63]" />
+              <span className="leading-snug">{t.insights.proteinConsistency}</span>
             </div>
-            <div className="mt-2 text-lg font-bold text-[#1E2421] tabular-nums">
+            <div className="mt-2 text-lg font-bold text-[#1E2421] tabular-nums leading-tight">
               {qualityStats.proteinPct}%
             </div>
           </div>
 
-          {/* Sodium / Sugar Balance */}
-          <div className="rounded-2xl border border-[#E5A13B]/25 bg-[#FDF5E6]/65 p-3.5 shadow-2xs">
+          {/* Sodium / Sugar Balance — matched KPI typography */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[#E5A13B]/25 bg-[#FDF5E6]/65 p-3.5 shadow-2xs">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8A5A12]">
-              <Sparkles className="h-4 w-4 text-[#E5A13B]" />
-              <span>{t.insights.sodiumSugarNote}</span>
+              <Sparkles className="h-4 w-4 shrink-0 text-[#E5A13B]" />
+              <span className="leading-snug">{t.insights.sodiumSugarNote}</span>
             </div>
-            <div className="mt-1.5 text-xs font-semibold leading-snug text-[#6E4E1E]">
-              {t.insights.sodiumSugarCalm(qualityStats.savoryMealCount)}
+            <div className="mt-2">
+              <div className="text-lg font-bold text-[#1E2421] tabular-nums leading-tight">
+                {t.insights.sodiumSugarCount(qualityStats.savoryMealCount)}
+              </div>
+              <div className="mt-0.5 text-[11px] font-medium text-[#8A5A12]">
+                {t.insights.sodiumSugarStatus(qualityStats.savoryMealCount)}
+              </div>
             </div>
           </div>
         </div>
