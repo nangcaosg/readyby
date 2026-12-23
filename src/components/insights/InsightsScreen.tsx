@@ -18,6 +18,7 @@ import { localizeSeedText } from '../../data/mockSeed';
 import { formatDisplayDate, formatNumber, formatShortAxisDate } from '../../utils/formatters';
 import { BmiIndicatorCard } from '../shared/BmiIndicatorCard';
 import { HydrationChallengeCard } from '../shared/HydrationChallengeCard';
+import { RewardsCollectionCard } from './RewardsCollectionCard';
 import { WeightLogModal } from './WeightLogModal';
 
 type WeeklyMetric = 'kcal' | 'protein' | 'fiber';
@@ -162,7 +163,10 @@ export const InsightsScreen: React.FC = () => {
         </p>
       </div>
 
-      {/* 1. Interactive 7-Day Nutrition Bar Chart */}
+      {/* 1. Badges & Rewards Collection (Top of Insights) */}
+      <RewardsCollectionCard />
+
+      {/* 2. Interactive 7-Day Nutrition Bar Chart */}
       <section className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-[0_6px_20px_-12px_rgba(30,36,33,0.10)]">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#1E2421] truncate">
@@ -409,10 +413,7 @@ export const InsightsScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* Live BMI Indicator (Current vs Target) */}
-      <BmiIndicatorCard variant="full" />
-
-      {/* 3. Weekly Nutrition Quality Summary Cards (Unified KPI Typography) */}
+      {/* 4. Weekly Nutrition Quality Summary Cards (Unified KPI Typography) */}
       <section className="space-y-2.5">
         <h2 className="px-0.5 text-sm font-bold text-[#1E2421]">
           {t.insights.qualityTitle}
@@ -472,7 +473,10 @@ export const InsightsScreen: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Optional 7-Day Hydration Challenge */}
+      {/* 5. Live BMI Indicator (Current vs Target) */}
+      <BmiIndicatorCard variant="full" />
+
+      {/* 6. Optional 7-Day Hydration Challenge */}
       <HydrationChallengeCard />
 
       <WeightLogModal open={weightModalOpen} onClose={() => setWeightModalOpen(false)} />

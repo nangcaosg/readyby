@@ -4,6 +4,7 @@ import officeLunchImg from '../assets/images/office-lunch.jpg?inline';
 import phoBoImg from '../assets/images/pho-bo.jpg?inline';
 import type {
   CameraMealPreset,
+  CountdownGoal,
   DailySummary,
   HydrationLog,
   Locale,
@@ -591,32 +592,69 @@ export function createInitialSeedDatabase(locale: Locale = 'vi'): ReadyByDatabas
       trigger_meal_id: null,
       created_at: `${today}T14:45:00.000Z`,
     },
+    // Historical weekend treat (4 days ago) so 7-Day Sugar-Free demo starts cleanly at 4/7
+    {
+      id: 'hyd-seed-hist-weekend',
+      user_id: DEMO_USER_ID,
+      logged_date: getOffsetDateISO(-4),
+      amount_ml: 245,
+      raw_amount_ml: 350,
+      drink_type: 'milk_tea',
+      hydration_ratio: 0.7,
+      trigger_meal_id: null,
+      created_at: `${getOffsetDateISO(-4)}T15:30:00.000Z`,
+    },
   ];
+
+  const defaultGoalKcal = 1450;
+  const defaultGoalProtein = 95;
+  const defaultGoalCarbs = 150;
+  const defaultGoalFat = 48;
+  const defaultGoalFiber = 25;
 
   // 6 previous days summaries + today's summary (7-day chart)
+  // Hydration streak = 4 consecutive days (-4..-1) -> 4/5 demo progress ("Next up: 5-Day Hydration")
+  // Veggie score >= 4 on 3 days (-5, -3, -1) -> Green Plate Trio unlocked
   const pastDaysData = [
-    { offset: -6, kcal: 1390, p: 88, c: 146, f: 45, fib: 23, wTarget: 1800, wLogged: 1650, veg: 3.6 },
-    { offset: -5, kcal: 1440, p: 96, c: 142, f: 47, fib: 26, wTarget: 1800, wLogged: 1850, veg: 4.0 },
-    { offset: -4, kcal: 1585, p: 82, c: 174, f: 56, fib: 19, wTarget: 2050, wLogged: 2100, veg: 2.8 },
-    { offset: -3, kcal: 1360, p: 99, c: 135, f: 42, fib: 28, wTarget: 1800, wLogged: 1900, veg: 4.3 },
-    { offset: -2, kcal: 1425, p: 92, c: 148, f: 46, fib: 24, wTarget: 2000, wLogged: 2000, veg: 3.8 },
-    { offset: -1, kcal: 1410, p: 94, c: 145, f: 44, fib: 25, wTarget: 1800, wLogged: 1950, veg: 4.1 },
+    { offset: -6, wTarget: 1800, wLogged: 1650, veg: 3.6 },
+    { offset: -5, wTarget: 1800, wLogged: 1720, veg: 4.0 },
+    { offset: -4, wTarget: 2050, wLogged: 2100, veg: 2.8 },
+    { offset: -3, wTarget: 1800, wLogged: 1900, veg: 4.3 },
+    { offset: -2, wTarget: 2000, wLogged: 2000, veg: 3.8 },
+    { offset: -1, wTarget: 1800, wLogged: 1950, veg: 4.1 },
   ];
 
+  const defaultSeedGoal: Pick<
+    CountdownGoal,
+    'daily_kcal_target' | 'daily_protein_g' | 'daily_carbs_g' | 'daily_fat_g' | 'daily_fiber_g'
+  > = {
+    daily_kcal_target: defaultGoalKcal,
+    daily_protein_g: defaultGoalProtein,
+    daily_carbs_g: defaultGoalCarbs,
+    daily_fat_g: defaultGoalFat,
+    daily_fiber_g: defaultGoalFiber,
+  };
+
   const daily_summaries: DailySummary[] = [
-    ...pastDaysData.map((d) => ({
-      user_id: DEMO_USER_ID,
-      summary_date: getOffsetDateISO(d.offset),
-      total_kcal: d.kcal,
-      protein_g: d.p,
-      carbs_g: d.c,
-      fat_g: d.f,
-      fiber_g: d.fib,
-      water_target_ml: d.wTarget,
-      water_logged_ml: d.wLogged,
-      avg_veggie_score: d.veg,
-      rebalance_note: null,
-    })),
+    ...pastDaysData.map((d) =>
+      scaleDemoHistoricalSummary(
+        {
+          user_id: DEMO_USER_ID,
+          summary_date: getOffsetDateISO(d.offset),
+          total_kcal: defaultGoalKcal,
+          protein_g: defaultGoalProtein,
+          carbs_g: defaultGoalCarbs,
+          fat_g: defaultGoalFat,
+          fiber_g: defaultGoalFiber,
+          water_target_ml: d.wTarget,
+          water_logged_ml: d.wLogged,
+          avg_veggie_score: d.veg,
+          rebalance_note: null,
+        },
+        defaultSeedGoal,
+        d.offset
+      )
+    ),
     {
       user_id: DEMO_USER_ID,
       summary_date: today,
@@ -771,5 +809,73 @@ export function createInitialSeedDatabase(locale: Locale = 'vi'): ReadyByDatabas
       hydration_challenge_type: 'hydration_streak',
       hydration_challenge_checkins: [],
     },
+  };
+}
+
+/**
+ * Generates realistic historical daily nutrition totals relative to the user's
+ * actual active goal targets (4-5 calm sage green days within ±8%, plus 1
+ * flexible warm amber day such as Saturday slightly above +8%).
+ */
+export function scaleDemoHistoricalSummary(
+  summary: DailySummary,
+  goal: Pick<
+    CountdownGoal,
+    'daily_kcal_target' | 'daily_protein_g' | 'daily_carbs_g' | 'daily_fat_g' | 'daily_fiber_g'
+  >,
+  dayOffset: number
+): DailySummary {
+  const targetKcal = Math.max(800, goal.daily_kcal_target || 1450);
+  const targetProtein = Math.max(40, goal.daily_protein_g ?? 95);
+  const targetCarbs = Math.max(60, goal.daily_carbs_g ?? 150);
+  const targetFat = Math.max(25, goal.daily_fat_g ?? 48);
+  const targetFiber = Math.max(15, goal.daily_fiber_g ?? 25);
+
+  const d = new Date(`${summary.summary_date}T00:00:00`);
+  const dow = d.getDay(); // 0=Sun, 6=Sat
+
+  // Make Saturday the flexible amber day (+13% above target); if today is Saturday, use Sunday
+  const todayDow = new Date().getDay();
+  const isFlexDay = todayDow === 6 ? dow === 0 : dow === 6;
+
+  // Deterministic calm ratios within ±8% for regular days
+  const calmKcalRatios: Record<number, number> = {
+    [-6]: 0.96,
+    [-5]: 0.99,
+    [-4]: 1.03,
+    [-3]: 0.94,
+    [-2]: 1.04,
+    [-1]: 0.98,
+  };
+  const calmProteinRatios: Record<number, number> = {
+    [-6]: 0.93,
+    [-5]: 1.02,
+    [-4]: 0.96,
+    [-3]: 1.05,
+    [-2]: 0.97,
+    [-1]: 1.0,
+  };
+  const calmFiberRatios: Record<number, number> = {
+    [-6]: 0.92,
+    [-5]: 1.04,
+    [-4]: 0.96,
+    [-3]: 1.12,
+    [-2]: 0.96,
+    [-1]: 1.02,
+  };
+
+  const kcalRatio = isFlexDay ? 1.13 : (calmKcalRatios[dayOffset] ?? 0.98);
+  const proteinRatio = isFlexDay ? 0.87 : (calmProteinRatios[dayOffset] ?? 0.98);
+  const carbsRatio = isFlexDay ? 1.18 : kcalRatio;
+  const fatRatio = isFlexDay ? 1.16 : kcalRatio;
+  const fiberRatio = isFlexDay ? 0.78 : (calmFiberRatios[dayOffset] ?? 0.98);
+
+  return {
+    ...summary,
+    total_kcal: Math.round((targetKcal * kcalRatio) / 5) * 5,
+    protein_g: Math.round(targetProtein * proteinRatio),
+    carbs_g: Math.round(targetCarbs * carbsRatio),
+    fat_g: Math.round(targetFat * fatRatio),
+    fiber_g: Math.round(targetFiber * fiberRatio),
   };
 }

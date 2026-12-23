@@ -417,6 +417,85 @@ export const translations = {
       useSuggestedBtn: (kcal: number) => `Dùng mức đề xuất (${kcal.toLocaleString('vi-VN')} kcal)`,
       safeFloorHint: 'Ngưỡng an toàn nhẹ nhàng tối thiểu 1.050 kcal/ngày',
     },
+    rewards: {
+      sectionTitle: 'Huy hiệu & Phần thưởng',
+      sectionSubtitle: 'Bộ sưu tập cột mốc nhẹ nhàng ghi nhận từng thói quen bền vững',
+      unlockedSummary: (done: number, total: number) => `${done} / ${total} đã mở khóa`,
+      nextUpPrefix: 'Sắp đạt',
+      allUnlockedPill: 'Đã sưu tầm trọn bộ!',
+      unlockedLabel: 'Đã mở khóa',
+      lockedLabel: 'Đang tiến tới',
+      unlockedOn: (date: string) => `Đạt ngày ${date}`,
+      progressLabel: 'Tiến độ hiện tại',
+      howToEarnLabel: 'Cách mở khóa',
+      tapHint: 'Chạm huy hiệu để xem chi tiết',
+      tokens: {
+        sugar_free_7: {
+          title: '7 ngày không đồ ngọt',
+          shortTitle: '7 ngày ít ngọt',
+          subtitle: 'Không trà sữa hay đồ uống nhiều đường',
+          howToEarn:
+            'Duy trì 7 ngày liên tiếp không ghi nhận bữa ăn nhiều đường hay trà sữa/đồ uống có đường.',
+          unit: 'ngày',
+        },
+        sugar_free_14: {
+          title: '14 ngày không đồ ngọt',
+          shortTitle: '14 ngày ít ngọt',
+          subtitle: 'Bền bỉ 2 tuần thanh mát nhẹ bụng',
+          howToEarn:
+            'Duy trì 14 ngày liên tiếp ưu tiên nước lọc, trà thảo mộc và món ít đường tinh luyện.',
+          unit: 'ngày',
+        },
+        hydration_streak_5: {
+          title: '5 ngày đủ nước liên tiếp',
+          shortTitle: '5 ngày đủ nước',
+          subtitle: 'Hoàn thành mục tiêu nước 5 ngày liền',
+          howToEarn:
+            'Đạt 100% mục tiêu nước thông minh (kể cả phần bù mặn/nắng nóng) trong 5 ngày liên tiếp.',
+          unit: 'ngày',
+        },
+        hydration_master_14: {
+          title: '14 ngày giữ chuỗi nước',
+          shortTitle: '14 ngày giữ nước',
+          subtitle: 'Thói quen cấp nước chuẩn văn phòng',
+          howToEarn:
+            'Hoàn thành mục tiêu nước mỗi ngày trong suốt 14 ngày liên tiếp.',
+          unit: 'ngày',
+        },
+        goal_reached_1: {
+          title: 'Chạm mốc mục tiêu lần 1',
+          shortTitle: 'Chạm mốc lần 1',
+          subtitle: 'Đạt cân nặng kỳ vọng lần đầu tiên',
+          howToEarn:
+            'Ghi nhận 1 lần cân sáng bụng rỗng đạt mức cân nặng mục tiêu của sự kiện đếm ngược.',
+          unit: 'lần',
+        },
+        goal_reached_2: {
+          title: 'Chạm mốc mục tiêu lần 2',
+          shortTitle: 'Chạm mốc lần 2',
+          subtitle: 'Giữ vững vóc dáng qua 2 cột mốc',
+          howToEarn:
+            'Chạm mức cân nặng mục tiêu 2 lần (hoặc hoàn thành 2 sự kiện đếm ngược ReadyBy).',
+          unit: 'lần',
+        },
+        green_plate_3: {
+          title: '3 ngày giàu rau xanh',
+          shortTitle: '3 ngày giàu rau',
+          subtitle: 'Điểm rau xanh trung bình ≥ 4/5',
+          howToEarn:
+            'Tích lũy 3 ngày có điểm phủ rau xanh trung bình từ 4.0/5 trở lên.',
+          unit: 'ngày',
+        },
+        precision_starter: {
+          title: 'Cân chỉnh nắm tay',
+          shortTitle: 'Cân chỉnh tay',
+          subtitle: 'Hoàn tất đo nắm tay chuẩn 1 lần',
+          howToEarn:
+            'Thực hiện bước Cân chỉnh nắm tay 1 lần để AI quy đổi khẩu phần thực tế chính xác hơn.',
+          unit: 'hoàn tất',
+        },
+      },
+    },
   },
   en: {
     appName: 'ReadyBy',
@@ -788,6 +867,85 @@ export const translations = {
       fineTuneLabel: 'Fine-tune daily calorie target',
       useSuggestedBtn: (kcal: number) => `Use suggested (${kcal.toLocaleString('en-US')} kcal)`,
       safeFloorHint: 'Gentle safety floor of at least 1,050 kcal/day',
+    },
+    rewards: {
+      sectionTitle: 'Badges & Rewards',
+      sectionSubtitle: 'A calm collection celebrating your steady everyday habits',
+      unlockedSummary: (done: number, total: number) => `${done} / ${total} unlocked`,
+      nextUpPrefix: 'Next up',
+      allUnlockedPill: 'Full collection unlocked!',
+      unlockedLabel: 'Unlocked',
+      lockedLabel: 'In progress',
+      unlockedOn: (date: string) => `Earned ${date}`,
+      progressLabel: 'Current progress',
+      howToEarnLabel: 'How to earn',
+      tapHint: 'Tap any badge for details',
+      tokens: {
+        sugar_free_7: {
+          title: '7-Day Sugar-Free',
+          shortTitle: '7-Day Sugar-Free',
+          subtitle: 'Zero sugary drinks or high-sugar flags',
+          howToEarn:
+            'Go 7 days in a row without logging sugary beverages or high-sugar meals.',
+          unit: 'days',
+        },
+        sugar_free_14: {
+          title: '14-Day Sugar-Free',
+          shortTitle: '14-Day Sugar-Free',
+          subtitle: 'Two serene weeks feeling light & steady',
+          howToEarn:
+            'Keep 14 consecutive days focused on plain water, tea, and low-sugar meals.',
+          unit: 'days',
+        },
+        hydration_streak_5: {
+          title: '5-Day Hydration Streak',
+          shortTitle: '5-Day Hydration',
+          subtitle: 'Hit your daily water target 5 days straight',
+          howToEarn:
+            'Reach 100% of your smart water target (including salty/hot-day bonuses) for 5 consecutive days.',
+          unit: 'days',
+        },
+        hydration_master_14: {
+          title: '14-Day Water Master',
+          shortTitle: '14-Day Water',
+          subtitle: 'Effortless daily hydration rhythm',
+          howToEarn:
+            'Meet your smart hydration goal every day for 14 consecutive days.',
+          unit: 'days',
+        },
+        goal_reached_1: {
+          title: 'First Goal Reached',
+          shortTitle: 'First Goal',
+          subtitle: 'Hit your target weight for the first time',
+          howToEarn:
+            'Log a morning fasted weigh-in at or below your active countdown target weight.',
+          unit: 'time',
+        },
+        goal_reached_2: {
+          title: 'Double Milestone',
+          shortTitle: 'Double Milestone',
+          subtitle: 'Reached target weight twice with poise',
+          howToEarn:
+            'Hit your target weight 2 times (or complete 2 ReadyBy event countdowns).',
+          unit: 'times',
+        },
+        green_plate_3: {
+          title: 'Green Plate Trio',
+          shortTitle: 'Green Plate Trio',
+          subtitle: '3 days with average veggie score ≥ 4',
+          howToEarn:
+            'Log 3 days with a daily average veggie score of 4.0 / 5 or higher.',
+          unit: 'days',
+        },
+        precision_starter: {
+          title: 'Precision Starter',
+          shortTitle: 'Precision Starter',
+          subtitle: 'Completed One-Time Hand Calibration',
+          howToEarn:
+            'Complete One-Time Hand Calibration so AI scales your real-world meal portions accurately.',
+          unit: 'done',
+        },
+      },
     },
   },
 } as const;

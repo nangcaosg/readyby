@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getOffsetDateISO } from '../data/mockSeed';
+import { getOffsetDateISO, scaleDemoHistoricalSummary } from '../data/mockSeed';
 import { getTranslations, type TranslationBundle } from '../i18n/translations';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
@@ -992,8 +992,14 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     for (let offset = -6; offset <= 0; offset++) {
       const iso = getOffsetDateISO(offset);
       const found = db.daily_summaries.find((s) => s.summary_date === iso);
+      const hasRealMealsForDay = db.meals.some((m) => m.meal_date === iso);
+
       if (found) {
-        days.push(found);
+        if (offset < 0 && !hasRealMealsForDay) {
+          days.push(scaleDemoHistoricalSummary(found, activeGoal, offset));
+        } else {
+          days.push(found);
+        }
       } else {
         days.push({
           user_id: profile.id,
@@ -1011,7 +1017,7 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
     return days;
-  }, [db.daily_summaries, profile.base_water_ml, profile.id]);
+  }, [activeGoal, db.daily_summaries, db.meals, profile.base_water_ml, profile.id]);
 
   const getMealItems = useCallback(
     (mealId: string) => db.meal_items.filter((it) => it.meal_id === mealId),
