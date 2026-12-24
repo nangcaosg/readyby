@@ -800,6 +800,9 @@ export function createInitialSeedDatabase(locale: Locale = 'vi'): ReadyByDatabas
     hydration_logs,
     daily_summaries,
     client_meta: {
+      auth_mode: 'unauthenticated',
+      mock_auth_email: null,
+      mock_auth_provider: null,
       onboarding_completed: false,
       hydration_reminders_enabled: true,
       work_end_minute: 30,

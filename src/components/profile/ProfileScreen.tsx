@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  AlertTriangle,
   Bell,
   Calendar,
   Download,
@@ -10,6 +12,8 @@ import {
   Sparkles,
   Sun,
   Target,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
@@ -22,6 +26,7 @@ import {
 } from '../../services/nutritionEngine';
 import type { GoalType } from '../../types/database';
 import { formatDisplayDate, formatNumber } from '../../utils/formatters';
+import { navigateTo } from '../../utils/router';
 import { BiologicalSexSelector } from '../shared/BiologicalSexSelector';
 import { ClosedFistIcon } from '../shared/ClosedFistIcon';
 import { StyledSelect } from '../shared/StyledSelect';
@@ -37,6 +42,7 @@ export const ProfileScreen: React.FC = () => {
     db,
     locale,
     t,
+    cloudSync,
     updateProfile,
     updateGoal,
     isHotDayToday,
@@ -53,6 +59,8 @@ export const ProfileScreen: React.FC = () => {
   } = useReadyBy();
 
   const [editingGoal, setEditingGoal] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [title, setTitle] = useState(localizeSeedText(activeGoal.title, locale));
   const [goalType, setGoalType] = useState<GoalType>(activeGoal.goal_type);
   const [targetDate, setTargetDate] = useState(activeGoal.target_date);
@@ -662,8 +670,146 @@ export const ProfileScreen: React.FC = () => {
               {locale === 'vi' ? 'Khôi phục mẫu' : 'Reset Demo'}
             </button>
           </div>
+
+          {/* App Store / Google Play Compliance: Account & Data Deletion */}
+          <button
+            id="profile-delete-account-btn"
+            type="button"
+            onClick={() => setDeleteModalOpen(true)}
+            className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5A13B]/45 bg-white py-2.5 text-xs font-semibold text-[#8A5A12] hover:bg-[#FDF5E6]/70 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            {locale === 'vi' ? 'Xóa tài khoản & Dữ liệu' : 'Delete Account & Data'}
+          </button>
         </div>
       </section>
+
+      {/* Legal Footer Links (/privacy & /terms) */}
+      <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-2 pt-1 pb-2 text-[11px] font-medium text-[#7C8782]">
+        <a
+          id="profile-privacy-link"
+          href="/privacy"
+          onClick={(e) => {
+            e.preventDefault();
+            navigateTo('/privacy');
+          }}
+          className="text-[#2F7D63] font-semibold hover:underline underline-offset-2"
+        >
+          {locale === 'vi' ? 'Chính sách bảo mật' : 'Privacy Policy'}
+        </a>
+        <span aria-hidden="true">·</span>
+        <a
+          id="profile-terms-link"
+          href="/terms"
+          onClick={(e) => {
+            e.preventDefault();
+            navigateTo('/terms');
+          }}
+          className="text-[#2F7D63] font-semibold hover:underline underline-offset-2"
+        >
+          {locale === 'vi' ? 'Điều khoản sử dụng' : 'Terms of Use'}
+        </a>
+        <span aria-hidden="true">·</span>
+        <a
+          href="mailto:nangcaosg@gmail.com"
+          className="hover:text-[#2F7D63] underline-offset-2 hover:underline"
+        >
+          nangcaosg@gmail.com
+        </a>
+      </footer>
+
+      {/* Delete Account & Data Confirmation Modal (portaled to document.body) */}
+      {deleteModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            id="delete-account-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={locale === 'vi' ? 'Xóa tài khoản & Dữ liệu' : 'Delete Account & Data'}
+            onClick={() => !deletingAccount && setDeleteModalOpen(false)}
+            className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#1E2421]/45 backdrop-blur-[2px] sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-fade-up w-full max-w-[420px] rounded-t-[28px] sm:rounded-[28px] bg-[#FAF9F6] p-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#FDF5E6] text-[#B7791F] border border-[#E5A13B]/35">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-[#1E2421]">
+                      {locale === 'vi' ? 'Xóa tài khoản & toàn bộ dữ liệu?' : 'Delete account & all data?'}
+                    </h3>
+                    <p className="text-[11px] font-medium text-[#7C8782]">
+                      {locale === 'vi'
+                        ? 'Hành động này không thể hoàn tác'
+                        : 'This action cannot be undone'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  id="close-delete-account-modal-btn"
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={() => setDeleteModalOpen(false)}
+                  aria-label={t.common.close}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#ECEAE3] bg-white text-[#5F6B66] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="rounded-2xl border border-[#ECEAE3] bg-white p-3.5 text-xs leading-relaxed text-[#4A5550] space-y-1.5">
+                <p>
+                  {locale === 'vi'
+                    ? 'ReadyBy sẽ xóa vĩnh viễn toàn bộ hồ sơ, mục tiêu sự kiện, nhật ký bữa ăn, nước uống, cân nặng và ảnh bữa ăn gắn với thiết bị/tài khoản này.'
+                    : 'ReadyBy will permanently erase your profile, event goals, meal logs, hydration history, weight logs, and meal photos associated with this device/account.'}
+                </p>
+                <p className="text-[11px] text-[#7C8782]">
+                  {locale === 'vi'
+                    ? 'Mẹo: Bạn có thể bấm "Trích xuất dữ liệu (JSON)" trước để lưu bản sao cá nhân.'
+                    : 'Tip: You can tap "Export My Data (JSON)" first if you want a personal backup.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  id="cancel-delete-account-btn"
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={() => setDeleteModalOpen(false)}
+                  className="rounded-2xl border border-[#DFDCD2] bg-white py-3 text-xs font-bold text-[#5F6B66] hover:text-[#1E2421] cursor-pointer"
+                >
+                  {t.common.cancel}
+                </button>
+                <button
+                  id="confirm-delete-account-btn"
+                  type="button"
+                  disabled={deletingAccount}
+                  onClick={async () => {
+                    setDeletingAccount(true);
+                    await cloudSync.deleteAccountAndData();
+                    setDeletingAccount(false);
+                    setDeleteModalOpen(false);
+                  }}
+                  className="rounded-2xl bg-[#9A6518] py-3 text-xs font-bold text-white shadow-xs hover:bg-[#7C5214] disabled:opacity-55 cursor-pointer"
+                >
+                  {deletingAccount
+                    ? locale === 'vi'
+                      ? 'Đang xóa...'
+                      : 'Deleting...'
+                    : locale === 'vi'
+                      ? 'Xác nhận xóa vĩnh viễn'
+                      : 'Delete Permanently'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -41,7 +41,13 @@ export function loadDatabase(): ReadyByDatabase {
         parsed.profiles[0].locale = preferredLocale;
         parsed.profiles[0].biological_sex =
           parsed.profiles[0].biological_sex ?? 'unspecified';
+        const inferredAuthMode =
+          parsed.client_meta.auth_mode ??
+          (parsed.client_meta.onboarding_completed ? 'guest' : 'unauthenticated');
         parsed.client_meta = {
+          auth_mode: inferredAuthMode,
+          mock_auth_email: parsed.client_meta.mock_auth_email ?? null,
+          mock_auth_provider: parsed.client_meta.mock_auth_provider ?? null,
           onboarding_completed: parsed.client_meta.onboarding_completed ?? false,
           hydration_reminders_enabled: parsed.client_meta.hydration_reminders_enabled ?? true,
           work_end_minute: parsed.client_meta.work_end_minute ?? 30,
@@ -89,9 +95,25 @@ export function saveDatabase(db: ReadyByDatabase): void {
 
 export function resetDatabaseToDemo(locale: Locale): ReadyByDatabase {
   const fresh = createInitialSeedDatabase(locale);
+  fresh.client_meta.auth_mode = 'guest';
   fresh.client_meta.onboarding_completed = true;
   saveDatabase(fresh);
   return fresh;
+}
+
+export function clearAllLocalData(locale: Locale): ReadyByDatabase {
+  try {
+    window.localStorage.removeItem(DB_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+  const clean = createInitialSeedDatabase(locale);
+  clean.client_meta.auth_mode = 'unauthenticated';
+  clean.client_meta.onboarding_completed = false;
+  clean.client_meta.mock_auth_email = null;
+  clean.client_meta.mock_auth_provider = null;
+  saveDatabase(clean);
+  return clean;
 }
 
 export function exportDatabaseAsJson(db: ReadyByDatabase): void {

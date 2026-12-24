@@ -9,6 +9,7 @@ import {
   type SmartFoodSuggestion,
 } from '../services/nutritionEngine';
 import {
+  clearAllLocalData,
   exportDatabaseAsJson,
   loadDatabase,
   resetDatabaseToDemo,
@@ -16,6 +17,7 @@ import {
   saveLocalePreference,
 } from '../services/readyByStore';
 import {
+  deleteAllUserDataFromSupabase,
   deleteHydrationLogFromSupabase,
   deleteMealFromSupabase,
   fetchUserDatabaseFromSupabase,
@@ -29,6 +31,7 @@ import {
   uploadMealImageToPrivateBucket,
 } from '../services/supabaseSync';
 import type {
+  AuthMode,
   CalibrationRef,
   CountdownGoal,
   DailySummary,
@@ -43,20 +46,27 @@ import type {
   ReadyByDatabase,
   WeightLog,
 } from '../types/database';
+import { navigateTo } from '../utils/router';
 
 export type ActiveTab = 'home' | 'insights' | 'profile';
 
 export interface CloudSyncState {
   isSupabaseConfigured: boolean;
   authUser: { id: string; email: string | null } | null;
+  authMode: AuthMode;
+  isGuest: boolean;
   syncStatus: 'local_demo' | 'signed_out' | 'syncing' | 'synced' | 'error';
+  signInWithGoogle: () => Promise<string | null>;
   signInWithPassword: (email: string, password: string) => Promise<string | null>;
   signUpWithPassword: (
     email: string,
     password: string,
     displayName: string
   ) => Promise<string | null>;
+  resetPassword: (email: string) => Promise<string | null>;
+  continueAsGuest: () => void;
   signOut: () => Promise<void>;
+  deleteAccountAndData: () => Promise<void>;
   syncNow: () => Promise<void>;
 }
 
@@ -211,7 +221,13 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSyncStatus('syncing');
     const remote = await fetchUserDatabaseFromSupabase(userId, dbRef.current);
     if (remote) {
-      setDb(remote);
+      setDb({
+        ...remote,
+        client_meta: {
+          ...remote.client_meta,
+          auth_mode: 'authenticated',
+        },
+      });
       setSyncStatus('synced');
     } else {
       setSyncStatus('error');
@@ -239,6 +255,9 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (user) {
         setAuthUser({ id: user.id, email: user.email ?? null });
         void pullRemoteDatabase(user.id);
+        if (window.location.pathname === '/login') {
+          navigateTo('/', { replace: true });
+        }
       } else {
         setAuthUser(null);
         setSyncStatus('signed_out');
@@ -251,12 +270,59 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [pullRemoteDatabase]);
 
+  const signInWithGoogle = useCallback(async (): Promise<string | null> => {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) return error.message;
+      return null;
+    }
+    // Clean mock Google sign-in in demo mode when Supabase env vars are unset
+    setDb((prev) => ({
+      ...prev,
+      client_meta: {
+        ...prev.client_meta,
+        auth_mode: 'authenticated',
+        mock_auth_email: 'minhanh@gmail.com',
+        mock_auth_provider: 'google',
+      },
+    }));
+    showToast(
+      locale === 'vi'
+        ? 'Đã đăng nhập với Google (chế độ mẫu)!'
+        : 'Signed in with Google (demo mode)!'
+    );
+    navigateTo('/', { replace: true });
+    return null;
+  }, [locale, showToast]);
+
   const signInWithPassword = useCallback(
     async (email: string, password: string): Promise<string | null> => {
-      if (!supabase) return 'Supabase is not configured.';
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) return error.message;
-      showToast(locale === 'vi' ? 'Đã đăng nhập & bắt đầu đồng bộ!' : 'Signed in & syncing!');
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) return error.message;
+        setDb((prev) => ({
+          ...prev,
+          client_meta: { ...prev.client_meta, auth_mode: 'authenticated' },
+        }));
+        showToast(locale === 'vi' ? 'Đã đăng nhập & bắt đầu đồng bộ!' : 'Signed in & syncing!');
+        navigateTo('/', { replace: true });
+        return null;
+      }
+      // Clean mock sign-in in local demo mode
+      setDb((prev) => ({
+        ...prev,
+        client_meta: {
+          ...prev.client_meta,
+          auth_mode: 'authenticated',
+          mock_auth_email: email.trim(),
+          mock_auth_provider: 'email',
+        },
+      }));
+      showToast(locale === 'vi' ? 'Đã đăng nhập (chế độ mẫu)!' : 'Signed in (demo mode)!');
+      navigateTo('/', { replace: true });
       return null;
     },
     [locale, showToast]
@@ -264,30 +330,116 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const signUpWithPassword = useCallback(
     async (email: string, password: string, displayName: string): Promise<string | null> => {
-      if (!supabase) return 'Supabase is not configured.';
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { display_name: displayName, locale } },
-      });
-      if (error) return error.message;
+      if (isSupabaseConfigured && supabase) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: displayName, locale } },
+        });
+        if (error) return error.message;
+        if (data.session) {
+          setDb((prev) => ({
+            ...prev,
+            profiles: [{ ...prev.profiles[0], display_name: displayName || prev.profiles[0].display_name }],
+            client_meta: { ...prev.client_meta, auth_mode: 'authenticated' },
+          }));
+          navigateTo('/', { replace: true });
+        }
+        showToast(
+          locale === 'vi'
+            ? 'Đã tạo tài khoản! Kiểm tra email nếu cần xác nhận.'
+            : 'Account created! Check your email if confirmation is required.'
+        );
+        return null;
+      }
+      // Clean mock sign-up in local demo mode
+      setDb((prev) => ({
+        ...prev,
+        profiles: [
+          {
+            ...prev.profiles[0],
+            display_name: displayName.trim() || prev.profiles[0].display_name,
+          },
+        ],
+        client_meta: {
+          ...prev.client_meta,
+          auth_mode: 'authenticated',
+          mock_auth_email: email.trim(),
+          mock_auth_provider: 'email',
+        },
+      }));
+      showToast(locale === 'vi' ? 'Đã tạo tài khoản thành công!' : 'Account created!');
+      navigateTo('/', { replace: true });
+      return null;
+    },
+    [locale, showToast]
+  );
+
+  const resetPassword = useCallback(
+    async (email: string): Promise<string | null> => {
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/login`,
+        });
+        if (error) return error.message;
+      }
       showToast(
         locale === 'vi'
-          ? 'Đã tạo tài khoản! Kiểm tra email nếu cần xác nhận.'
-          : 'Account created! Check your email if confirmation is required.'
+          ? 'Đã gửi liên kết đặt lại mật khẩu tới email của bạn.'
+          : 'Password reset link sent to your email.'
       );
       return null;
     },
     [locale, showToast]
   );
 
+  const continueAsGuest = useCallback(() => {
+    setDb((prev) => ({
+      ...prev,
+      client_meta: {
+        ...prev.client_meta,
+        auth_mode: 'guest',
+      },
+    }));
+    navigateTo('/', { replace: true });
+  }, []);
+
   const signOut = useCallback(async () => {
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
+    }
     setAuthUser(null);
-    setSyncStatus('signed_out');
-    showToast(locale === 'vi' ? 'Đã đăng xuất khỏi Supabase' : 'Signed out of Supabase');
+    setSyncStatus(isSupabaseConfigured ? 'signed_out' : 'local_demo');
+    setDb((prev) => ({
+      ...prev,
+      client_meta: {
+        ...prev.client_meta,
+        auth_mode: 'unauthenticated',
+        mock_auth_email: null,
+        mock_auth_provider: null,
+      },
+    }));
+    showToast(locale === 'vi' ? 'Đã đăng xuất khỏi ReadyBy' : 'Signed out of ReadyBy');
+    navigateTo('/login', { replace: true });
   }, [locale, showToast]);
+
+  const deleteAccountAndData = useCallback(async () => {
+    if (authUser && isSupabaseConfigured && supabase) {
+      await deleteAllUserDataFromSupabase(authUser.id);
+      await supabase.auth.signOut();
+    }
+    setAuthUser(null);
+    setSyncStatus(isSupabaseConfigured ? 'signed_out' : 'local_demo');
+    const cleanDb = clearAllLocalData(locale);
+    setDb(cleanDb);
+    setActiveTab('home');
+    showToast(
+      locale === 'vi'
+        ? 'Đã xóa vĩnh viễn tài khoản và toàn bộ dữ liệu.'
+        : 'Account and all associated data permanently deleted.'
+    );
+    navigateTo('/login', { replace: true });
+  }, [authUser, locale, showToast]);
 
   const syncNow = useCallback(async () => {
     if (!authUser) return;
@@ -1024,17 +1176,47 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [db.meal_items]
   );
 
+  const effectiveAuthUser = useMemo(() => {
+    if (authUser) return authUser;
+    if (db.client_meta.auth_mode === 'authenticated' && db.client_meta.mock_auth_email) {
+      return { id: profile.id, email: db.client_meta.mock_auth_email };
+    }
+    return null;
+  }, [authUser, db.client_meta.auth_mode, db.client_meta.mock_auth_email, profile.id]);
+
+  const effectiveAuthMode: AuthMode = effectiveAuthUser
+    ? 'authenticated'
+    : db.client_meta.auth_mode;
+
   const cloudSync = useMemo<CloudSyncState>(
     () => ({
       isSupabaseConfigured,
-      authUser,
+      authUser: effectiveAuthUser,
+      authMode: effectiveAuthMode,
+      isGuest: effectiveAuthMode === 'guest',
       syncStatus,
+      signInWithGoogle,
       signInWithPassword,
       signUpWithPassword,
+      resetPassword,
+      continueAsGuest,
       signOut,
+      deleteAccountAndData,
       syncNow,
     }),
-    [authUser, signInWithPassword, signOut, signUpWithPassword, syncNow, syncStatus]
+    [
+      continueAsGuest,
+      deleteAccountAndData,
+      effectiveAuthMode,
+      effectiveAuthUser,
+      resetPassword,
+      signInWithGoogle,
+      signInWithPassword,
+      signOut,
+      signUpWithPassword,
+      syncNow,
+      syncStatus,
+    ]
   );
 
   const value: ReadyByContextValue = {

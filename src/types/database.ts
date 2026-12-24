@@ -141,8 +141,13 @@ export interface DailySummary {
   rebalance_note: string | null;
 }
 
+export type AuthMode = 'unauthenticated' | 'guest' | 'authenticated';
+
 // Local client-only UI settings (kept separate so Supabase tables stay 1:1)
 export interface ClientMeta {
+  auth_mode: AuthMode;
+  mock_auth_email?: string | null;
+  mock_auth_provider?: 'google' | 'email' | null;
   onboarding_completed: boolean;
   hydration_reminders_enabled: boolean;
   work_end_minute: number; // e.g. 30 for 17:30

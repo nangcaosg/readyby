@@ -1,18 +1,24 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { LoginScreen } from './components/auth/LoginScreen';
 import { SmartCameraModal } from './components/camera/SmartCameraModal';
 import { DrinkPickerModal } from './components/dashboard/DrinkPickerModal';
 import { HomeDashboard } from './components/dashboard/HomeDashboard';
 import { InsightsScreen } from './components/insights/InsightsScreen';
 import { AppShell } from './components/layout/AppShell';
 import { Toast } from './components/layout/Toast';
+import { PrivacyPolicyPage } from './components/legal/PrivacyPolicyPage';
+import { TermsOfUsePage } from './components/legal/TermsOfUsePage';
 import { HandCalibrationStep } from './components/onboarding/HandCalibrationStep';
 import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
 import { ProfileScreen } from './components/profile/ProfileScreen';
 import { ReadyByProvider, useReadyBy } from './context/ReadyByContext';
+import { useAppRoute } from './utils/router';
 
 const ReadyByAppContent: React.FC = () => {
+  const { route } = useAppRoute();
   const {
+    cloudSync,
     showOnboarding,
     activeTab,
     hydrationSheetOpen,
@@ -29,7 +35,36 @@ const ReadyByAppContent: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
-  }, [activeTab, showOnboarding]);
+  }, [route, activeTab, showOnboarding]);
+
+  // Public standalone legal pages — always accessible WITHOUT logging in
+  if (route === '/privacy') {
+    return (
+      <>
+        <PrivacyPolicyPage />
+        <Toast />
+      </>
+    );
+  }
+
+  if (route === '/terms') {
+    return (
+      <>
+        <TermsOfUsePage />
+        <Toast />
+      </>
+    );
+  }
+
+  // Dedicated /login route OR Auth Gate for unauthenticated first-time visits
+  if (route === '/login' || cloudSync.authMode === 'unauthenticated') {
+    return (
+      <>
+        <LoginScreen />
+        <Toast />
+      </>
+    );
+  }
 
   if (showOnboarding) {
     return (

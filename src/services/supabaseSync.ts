@@ -271,3 +271,33 @@ export async function syncDailySummaryToSupabase(summary: DailySummary): Promise
     .upsert(summary, { onConflict: 'user_id,summary_date' });
   if (error) console.warn('[ReadyBy Sync] daily_summaries upsert:', error.message);
 }
+
+/**
+ * Deletes all user-owned data across the 7 ReadyBy tables and removes
+ * user meal photos from the private `meal-images` storage bucket.
+ */
+export async function deleteAllUserDataFromSupabase(userId: string): Promise<void> {
+  if (!isSupabaseConfigured || !supabase || !isValidUuid(userId)) return;
+  const client = supabase;
+
+  // 1. Delete private meal photos under `{userId}/`
+  try {
+    const { data: files } = await client.storage.from('meal-images').list(userId, { limit: 500 });
+    if (files && files.length > 0) {
+      const paths = files.map((f) => `${userId}/${f.name}`);
+      await client.storage.from('meal-images').remove(paths);
+    }
+  } catch (err) {
+    console.warn('[ReadyBy Storage] Cleanup skipped:', err);
+  }
+
+  // 2. Delete child tables first, then profile (meals cascade meal_items)
+  await Promise.allSettled([
+    client.from('hydration_logs').delete().eq('user_id', userId),
+    client.from('meals').delete().eq('user_id', userId),
+    client.from('weight_logs').delete().eq('user_id', userId),
+    client.from('daily_summaries').delete().eq('user_id', userId),
+    client.from('countdown_goals').delete().eq('user_id', userId),
+  ]);
+  await client.from('profiles').delete().eq('id', userId);
+}
