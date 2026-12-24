@@ -1,10 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Calendar, Droplets, Flame, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Droplets,
+  Flame,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
 import {
+  calculateBmi,
   calculateRecommendedTargets,
   deriveMacrosForKcal,
+  getBmiCategory,
   getLatestMorningWeight,
   SAFE_WEIGHT_LOSS_KCAL_FLOOR,
 } from '../../services/nutritionEngine';
@@ -50,17 +61,40 @@ export const OnboardingFlow: React.FC = () => {
     []
   );
 
-  // Step 1 state
+  // Step 1 state (string-backed numeric inputs for smooth typing & clean validation)
   const [displayName, setDisplayName] = useState(profile.display_name ?? 'Minh Anh');
   const [regionCode, setRegionCode] = useState<RegionCode>(profile.region_code);
   const [biologicalSex, setBiologicalSex] = useState<BiologicalSex>(
     profile.biological_sex ?? 'unspecified'
   );
-  const [heightCm, setHeightCm] = useState<number>(profile.height_cm ?? 158);
-  const [currentWeightKg, setCurrentWeightKg] = useState<number>(initialCurrentWeight);
-  const [birthYear, setBirthYear] = useState<number>(profile.birth_year ?? 1997);
+  const [heightInput, setHeightInput] = useState<string>(
+    profile.height_cm ? String(profile.height_cm) : '158'
+  );
+  const [weightInput, setWeightInput] = useState<string>(String(initialCurrentWeight));
+  const [birthYearInput, setBirthYearInput] = useState<string>(
+    profile.birth_year ? String(profile.birth_year) : ''
+  );
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>(profile.activity_level);
   const [goalType, setGoalType] = useState<GoalType>(activeGoal.goal_type);
+  const [step1Error, setStep1Error] = useState<string | null>(null);
+
+  const parsedHeight = parseFloat(heightInput);
+  const isHeightValid = Number.isFinite(parsedHeight) && parsedHeight >= 100 && parsedHeight <= 230;
+  const heightCm = isHeightValid ? Math.round(parsedHeight) : (profile.height_cm ?? 158);
+
+  const parsedWeight = parseFloat(weightInput);
+  const isWeightValid = Number.isFinite(parsedWeight) && parsedWeight >= 25 && parsedWeight <= 250;
+  const currentWeightKg = isWeightValid ? Number(parsedWeight.toFixed(1)) : initialCurrentWeight;
+
+  const currentYear = new Date().getFullYear();
+  const parsedBirthYear = parseInt(birthYearInput, 10);
+  const birthYear: number | null =
+    birthYearInput.trim() !== '' &&
+    Number.isFinite(parsedBirthYear) &&
+    parsedBirthYear >= 1925 &&
+    parsedBirthYear <= currentYear - 12
+      ? parsedBirthYear
+      : null;
 
   // Step 2 state
   const [eventTitle, setEventTitle] = useState<string>(
@@ -100,12 +134,18 @@ export const OnboardingFlow: React.FC = () => {
     contentRef.current?.scrollTo({ top: 0, left: 0 });
   }, [step]);
 
+  const liveBmi = useMemo(
+    () => calculateBmi(currentWeightKg, heightCm),
+    [currentWeightKg, heightCm]
+  );
+  const liveBmiCategory = getBmiCategory(liveBmi);
+
   const recommended = useMemo(
     () =>
       calculateRecommendedTargets({
-        height_cm: heightCm || 160,
-        weight_kg: currentWeightKg || 50,
-        birth_year: birthYear || null,
+        height_cm: heightCm,
+        weight_kg: currentWeightKg,
+        birth_year: birthYear,
         biological_sex: biologicalSex,
         activity_level: activityLevel,
         goal_type: goalType,
@@ -148,6 +188,30 @@ export const OnboardingFlow: React.FC = () => {
     birth_year: birthYear,
     activity_level: activityLevel,
   });
+
+  const handleNextStep = () => {
+    if (step === 1) {
+      if (!isHeightValid) {
+        setStep1Error(
+          locale === 'vi'
+            ? 'Vui lòng nhập chiều cao hợp lệ từ 100 đến 230 cm để tính BMI chính xác.'
+            : 'Please enter a valid height between 100 and 230 cm for accurate BMI.'
+        );
+        return;
+      }
+      if (!isWeightValid) {
+        setStep1Error(
+          locale === 'vi'
+            ? 'Vui lòng nhập cân nặng hợp lệ từ 25 đến 250 kg.'
+            : 'Please enter a valid weight between 25 and 250 kg.'
+        );
+        return;
+      }
+      setStep1Error(null);
+      updateProfile(buildStep1ProfilePatch());
+    }
+    setStep((s) => (s + 1) as 1 | 2 | 3 | 4);
+  };
 
   const handleSkipToDemo = () => {
     // Preserve Step 1 edits (including biological_sex & body stats) even if skipping to demo
@@ -320,48 +384,106 @@ export const OnboardingFlow: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Body Metrics Row: Height (required 100–230), Current Weight, Optional Birth Year */}
                 <div className="grid grid-cols-3 gap-2.5 items-end">
                   <div className="flex flex-col justify-end">
-                    <label className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap">
-                      {t.onboarding.heightLabel}
+                    <label
+                      htmlFor="onboarding-height-input"
+                      className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap"
+                    >
+                      {t.onboarding.heightLabel} <span className="text-[#2F7D63]">*</span>
                     </label>
                     <input
+                      id="onboarding-height-input"
                       type="number"
-                      min={130}
-                      max={220}
-                      value={heightCm}
-                      onChange={(e) => setHeightCm(Number(e.target.value))}
-                      className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
+                      inputMode="numeric"
+                      required
+                      min={100}
+                      max={230}
+                      placeholder="150"
+                      value={heightInput}
+                      onChange={(e) => {
+                        setHeightInput(e.target.value);
+                        setManualKcalOverride(null);
+                        setStep1Error(null);
+                        const num = parseFloat(e.target.value);
+                        if (Number.isFinite(num) && num >= 100 && num <= 230) {
+                          updateProfile({ height_cm: Math.round(num) });
+                        }
+                      }}
+                      className={`mt-1 h-[40px] w-full rounded-xl border bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:bg-white focus:outline-none ${
+                        heightInput.trim() !== '' && !isHeightValid
+                          ? 'border-[#E5A13B] focus:border-[#E5A13B]'
+                          : 'border-[#DFDCD2] focus:border-[#2F7D63]'
+                      }`}
                     />
                   </div>
                   <div className="flex flex-col justify-end">
-                    <label className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap">
+                    <label
+                      htmlFor="onboarding-weight-input"
+                      className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap"
+                    >
                       {locale === 'vi' ? 'Cân nặng (kg)' : 'Weight (kg)'}
                     </label>
                     <input
+                      id="onboarding-weight-input"
                       type="number"
+                      inputMode="decimal"
                       step="0.1"
-                      min={30}
-                      max={180}
-                      value={currentWeightKg}
-                      onChange={(e) => setCurrentWeightKg(Number(e.target.value))}
+                      min={25}
+                      max={250}
+                      placeholder="47.5"
+                      value={weightInput}
+                      onChange={(e) => {
+                        setWeightInput(e.target.value);
+                        setManualKcalOverride(null);
+                        setStep1Error(null);
+                      }}
                       className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div className="flex flex-col justify-end">
-                    <label className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap">
+                    <label
+                      htmlFor="onboarding-birth-year-input"
+                      className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap"
+                    >
                       {t.onboarding.birthYearLabel}
                     </label>
                     <input
+                      id="onboarding-birth-year-input"
                       type="number"
-                      min={1945}
-                      max={2010}
-                      value={birthYear}
-                      onChange={(e) => setBirthYear(Number(e.target.value))}
+                      inputMode="numeric"
+                      min={1925}
+                      max={currentYear - 12}
+                      placeholder="1995"
+                      value={birthYearInput}
+                      onChange={(e) => {
+                        setBirthYearInput(e.target.value);
+                        setManualKcalOverride(null);
+                        const trimmed = e.target.value.trim();
+                        if (trimmed === '') {
+                          updateProfile({ birth_year: null });
+                        } else {
+                          const y = parseInt(trimmed, 10);
+                          if (Number.isFinite(y) && y >= 1925 && y <= currentYear - 12) {
+                            updateProfile({ birth_year: y });
+                          }
+                        }
+                      }}
                       className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-3 text-sm font-semibold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
+
+                {step1Error && (
+                  <p
+                    id="onboarding-step1-error"
+                    role="alert"
+                    className="rounded-xl border border-[#E5A13B]/40 bg-[#FDF5E6] px-3 py-2 text-xs font-medium text-[#8A5A12]"
+                  >
+                    {step1Error}
+                  </p>
+                )}
 
                 {/* Inclusive Biological Sex Selector — synced immediately to profile store */}
                 <BiologicalSexSelector
@@ -382,10 +504,12 @@ export const OnboardingFlow: React.FC = () => {
                     {(['sedentary', 'light', 'moderate'] as ActivityLevel[]).map((lvl) => (
                       <button
                         key={lvl}
+                        id={`onboarding-activity-${lvl}`}
                         type="button"
                         onClick={() => {
                           setActivityLevel(lvl);
                           setManualKcalOverride(null);
+                          updateProfile({ activity_level: lvl });
                         }}
                         className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition-all cursor-pointer ${
                           activityLevel === lvl
@@ -403,6 +527,24 @@ export const OnboardingFlow: React.FC = () => {
                         />
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Live Inline BMI + BMR/TDEE Preview Pill */}
+                <div
+                  id="onboarding-live-metrics-pill"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2F7D63]/20 bg-[#EAF4F0]/65 px-3.5 py-2.5 text-[11px] tabular-nums"
+                >
+                  <div className="flex items-center gap-1.5 font-bold text-[#1E2421]">
+                    <Activity className="h-3.5 w-3.5 shrink-0 text-[#2F7D63]" />
+                    <span>BMI {liveBmi.toFixed(1)}</span>
+                    <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#225E4A]">
+                      {t.bmi.categories[liveBmiCategory]}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 font-semibold text-[#225E4A]">
+                    <Flame className="h-3.5 w-3.5 shrink-0 text-[#2F7D63]" />
+                    <span>{t.biologicalSex.bmrTdeeLine(recommended.bmr, recommended.tdee)}</span>
                   </div>
                 </div>
               </div>
@@ -772,7 +914,7 @@ export const OnboardingFlow: React.FC = () => {
               <button
                 id={`onboarding-next-step-${step}`}
                 type="button"
-                onClick={() => setStep((s) => (s + 1) as 1 | 2 | 3 | 4)}
+                onClick={handleNextStep}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2F7D63] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#225E4A] cursor-pointer"
               >
                 {t.common.next}

@@ -156,6 +156,7 @@ interface ReadyByContextValue {
     is_morning_fasted: boolean;
     note: string;
   }) => void;
+  upsertCurrentWeight: (weightKg: number) => void;
   setHydrationRemindersEnabled: (enabled: boolean) => void;
   setWorkEndMinute: (minute: number) => void;
   exportUserData: () => void;
@@ -1077,6 +1078,47 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [authUser, showToast, t.insights]
   );
 
+  const upsertCurrentWeight = useCallback(
+    (weightKg: number) => {
+      if (!Number.isFinite(weightKg) || weightKg < 25 || weightKg > 250) return;
+      const rounded = Number(weightKg.toFixed(1));
+      setDb((prev) => {
+        const todayIdx = prev.weight_logs.findIndex(
+          (w) => w.logged_date === todayISO && w.is_morning_fasted
+        );
+        let nextWeights: WeightLog[];
+        if (todayIdx >= 0) {
+          const updated: WeightLog = {
+            ...prev.weight_logs[todayIdx],
+            weight_kg: rounded,
+          };
+          if (authUser) void syncWeightLogToSupabase(updated);
+          nextWeights = prev.weight_logs.map((w, i) => (i === todayIdx ? updated : w));
+        } else {
+          const entry: WeightLog = {
+            id: makeId(),
+            user_id: prev.profiles[0].id,
+            logged_date: todayISO,
+            weight_kg: rounded,
+            is_morning_fasted: true,
+            note:
+              prev.profiles[0].locale === 'vi'
+                ? 'Cập nhật từ Thông tin cơ thể'
+                : 'Updated from Body Metrics',
+            created_at: new Date().toISOString(),
+          };
+          if (authUser) void syncWeightLogToSupabase(entry);
+          nextWeights = [...prev.weight_logs, entry];
+        }
+        return {
+          ...prev,
+          weight_logs: nextWeights,
+        };
+      });
+    },
+    [authUser, todayISO]
+  );
+
   const setHydrationRemindersEnabled = useCallback((enabled: boolean) => {
     setDb((prev) => ({
       ...prev,
@@ -1267,6 +1309,7 @@ export const ReadyByProvider: React.FC<{ children: React.ReactNode }> = ({ child
     quickAddToMealType,
     quickAddSuggestedFood,
     addWeightLog,
+    upsertCurrentWeight,
     setHydrationRemindersEnabled,
     setWorkEndMinute,
     exportUserData,
