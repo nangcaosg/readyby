@@ -1,17 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Activity,
   AlertTriangle,
-  ArrowRight,
   Bell,
   Calendar,
   Download,
-  Flame,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Sun,
   Target,
   Trash2,
@@ -21,17 +17,14 @@ import { useReadyBy } from '../../context/ReadyByContext';
 import { localizeSeedText } from '../../data/mockSeed';
 import { CALIBRATION_OBJECTS } from '../../i18n/translations';
 import {
-  calculateBmi,
   calculateRecommendedTargets,
   deriveMacrosForKcal,
-  getBmiCategory,
   getLatestMorningWeight,
   SAFE_WEIGHT_LOSS_KCAL_FLOOR,
 } from '../../services/nutritionEngine';
-import type { ActivityLevel, GoalType } from '../../types/database';
+import type { GoalType } from '../../types/database';
 import { formatDisplayDate, formatNumber } from '../../utils/formatters';
 import { navigateTo } from '../../utils/router';
-import { BiologicalSexSelector } from '../shared/BiologicalSexSelector';
 import { ClosedFistIcon } from '../shared/ClosedFistIcon';
 import { StyledSelect } from '../shared/StyledSelect';
 import { CloudSyncCard } from './CloudSyncCard';
@@ -49,7 +42,6 @@ export const ProfileScreen: React.FC = () => {
     cloudSync,
     updateProfile,
     updateGoal,
-    upsertCurrentWeight,
     isHotDayToday,
     toggleHotDayToday,
     hydrationPresetsMl,
@@ -78,38 +70,7 @@ export const ProfileScreen: React.FC = () => {
     [activeGoal.start_weight_kg, weightLogs]
   );
 
-  // Editable Body Metrics local input strings synced cleanly with persisted store
-  const [heightInput, setHeightInput] = useState(String(profile.height_cm ?? 158));
-  const [weightInput, setWeightInput] = useState(currentWeightKg.toFixed(1));
-  const [birthYearInput, setBirthYearInput] = useState(
-    profile.birth_year ? String(profile.birth_year) : ''
-  );
-
-  useEffect(() => {
-    const nextH = String(profile.height_cm ?? 158);
-    setHeightInput((prev) => (Number(prev) === (profile.height_cm ?? 158) ? prev : nextH));
-  }, [profile.height_cm]);
-
-  useEffect(() => {
-    setWeightInput((prev) =>
-      Math.abs(Number(prev) - currentWeightKg) < 0.05 ? prev : currentWeightKg.toFixed(1)
-    );
-  }, [currentWeightKg]);
-
-  useEffect(() => {
-    const nextY = profile.birth_year ? String(profile.birth_year) : '';
-    setBirthYearInput((prev) => (prev === nextY ? prev : nextY));
-  }, [profile.birth_year]);
-
-  const currentYear = new Date().getFullYear();
-  const parsedHeightInput = parseFloat(heightInput);
-  const isHeightInputValid =
-    Number.isFinite(parsedHeightInput) && parsedHeightInput >= 100 && parsedHeightInput <= 230;
   const effectiveHeightCm = profile.height_cm ?? 158;
-  const targetWeightForBmi = activeGoal.target_weight_kg ?? currentWeightKg;
-  const currentBmi = calculateBmi(currentWeightKg, effectiveHeightCm);
-  const targetBmi = calculateBmi(targetWeightForBmi, effectiveHeightCm);
-  const currentBmiCategory = getBmiCategory(currentBmi);
 
   const suggestedEnergy = useMemo(
     () =>
@@ -149,19 +110,6 @@ export const ProfileScreen: React.FC = () => {
     setTargetWeight(String(activeGoal.target_weight_kg ?? 45.0));
     setDailyKcal(String(activeGoal.daily_kcal_target));
     setEditingGoal(true);
-  };
-
-  const applySuggestedTarget = () => {
-    const macros = deriveMacrosForKcal(
-      suggestedEnergy.daily_kcal_target,
-      activeGoal.goal_type
-    );
-    updateGoal({
-      daily_kcal_target: suggestedEnergy.daily_kcal_target,
-      ...macros,
-    });
-    setDailyKcal(String(suggestedEnergy.daily_kcal_target));
-    showToast(t.common.savedToast);
   };
 
   const handleSaveGoal = (e: React.FormEvent) => {
@@ -400,206 +348,8 @@ export const ProfileScreen: React.FC = () => {
         )}
       </section>
 
-      {/* 2. Editable Body Metrics & Live BMI / BMR / TDEE Card */}
-      <section
-        id="profile-body-metrics-card"
-        aria-label={locale === 'vi' ? 'Thông tin cơ thể & Chỉ số BMI' : 'Body Metrics & BMI'}
-        className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-2xs space-y-3.5"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#1E2421] min-w-0">
-            <Activity className="h-4 w-4 shrink-0 text-[#2F7D63]" />
-            <span className="truncate">
-              {locale === 'vi' ? 'Thông tin cơ thể & Chỉ số BMI' : 'Body Metrics & BMI'}
-            </span>
-          </div>
-          <span
-            id="profile-live-bmi-pill"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#EAF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#225E4A] tabular-nums"
-          >
-            <span>BMI {currentBmi.toFixed(1)}</span>
-            <ArrowRight className="h-2.5 w-2.5 opacity-70" />
-            <span>{targetBmi.toFixed(1)}</span>
-          </span>
-        </div>
-
-        {/* Height (cm), Current Weight (kg), Optional Birth Year */}
-        <div className="grid grid-cols-3 gap-2.5 items-end">
-          <div className="flex flex-col justify-end">
-            <label
-              htmlFor="profile-height-input"
-              className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap"
-            >
-              {t.onboarding.heightLabel}
-            </label>
-            <input
-              id="profile-height-input"
-              type="number"
-              inputMode="numeric"
-              min={100}
-              max={230}
-              placeholder="150"
-              value={heightInput}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setHeightInput(raw);
-                const num = parseFloat(raw);
-                if (Number.isFinite(num) && num >= 100 && num <= 230) {
-                  updateProfile({ height_cm: Math.round(num) });
-                }
-              }}
-              onBlur={() => {
-                if (!isHeightInputValid) {
-                  setHeightInput(String(profile.height_cm ?? 158));
-                }
-              }}
-              className={`mt-1 h-[40px] w-full rounded-xl border bg-[#FAF9F6] px-2.5 text-sm font-bold tabular-nums text-[#1E2421] focus:bg-white focus:outline-none ${
-                heightInput.trim() !== '' && !isHeightInputValid
-                  ? 'border-[#E5A13B] focus:border-[#E5A13B]'
-                  : 'border-[#DFDCD2] focus:border-[#2F7D63]'
-              }`}
-            />
-          </div>
-
-          <div className="flex flex-col justify-end">
-            <label
-              htmlFor="profile-weight-input"
-              className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap"
-            >
-              {locale === 'vi' ? 'Hiện tại (kg)' : 'Current (kg)'}
-            </label>
-            <input
-              id="profile-weight-input"
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min={25}
-              max={250}
-              placeholder="47.5"
-              value={weightInput}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setWeightInput(raw);
-                const num = parseFloat(raw);
-                if (Number.isFinite(num) && num >= 25 && num <= 250) {
-                  upsertCurrentWeight(num);
-                }
-              }}
-              onBlur={() => {
-                const num = parseFloat(weightInput);
-                if (!Number.isFinite(num) || num < 25 || num > 250) {
-                  setWeightInput(currentWeightKg.toFixed(1));
-                }
-              }}
-              className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2.5 text-sm font-bold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="flex flex-col justify-end">
-            <label
-              htmlFor="profile-birth-year-input"
-              className="text-[11px] font-semibold text-[#5F6B66] whitespace-nowrap"
-            >
-              {t.onboarding.birthYearLabel}
-            </label>
-            <input
-              id="profile-birth-year-input"
-              type="number"
-              inputMode="numeric"
-              min={1925}
-              max={currentYear - 12}
-              placeholder="1995"
-              value={birthYearInput}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setBirthYearInput(raw);
-                if (raw.trim() === '') {
-                  updateProfile({ birth_year: null });
-                } else {
-                  const y = parseInt(raw, 10);
-                  if (Number.isFinite(y) && y >= 1925 && y <= currentYear - 12) {
-                    updateProfile({ birth_year: y });
-                  }
-                }
-              }}
-              className="mt-1 h-[40px] w-full rounded-xl border border-[#DFDCD2] bg-[#FAF9F6] px-2.5 text-sm font-bold tabular-nums text-[#1E2421] focus:border-[#2F7D63] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        {heightInput.trim() !== '' && !isHeightInputValid && (
-          <p className="rounded-xl border border-[#E5A13B]/40 bg-[#FDF5E6] px-3 py-1.5 text-[11px] font-medium text-[#8A5A12]">
-            {locale === 'vi'
-              ? 'Chiều cao hợp lệ từ 100 đến 230 cm để tính BMI chuẩn xác.'
-              : 'Enter a height between 100 and 230 cm for accurate BMI.'}
-          </p>
-        )}
-
-        {/* Activity Level Selector */}
-        <div>
-          <label
-            htmlFor="profile-activity-select"
-            className="block text-xs font-semibold text-[#5F6B66]"
-          >
-            {t.onboarding.activityLabel}
-          </label>
-          <StyledSelect
-            id="profile-activity-select"
-            value={profile.activity_level}
-            onChange={(e) =>
-              updateProfile({ activity_level: e.target.value as ActivityLevel })
-            }
-            wrapperClassName="mt-1.5"
-          >
-            {(['sedentary', 'light', 'moderate'] as ActivityLevel[]).map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {t.activity[lvl]}
-              </option>
-            ))}
-          </StyledSelect>
-        </div>
-
-        {/* Biological Sex Selector (synced with Onboarding) */}
-        <BiologicalSexSelector
-          value={profile.biological_sex}
-          onChange={(nextSex) => updateProfile({ biological_sex: nextSex })}
-          idPrefix="profile-bio-sex"
-        />
-
-        {/* Live BMI Status + Mifflin-St Jeor BMR/TDEE + Suggested Kcal Apply */}
-        <div className="space-y-2 rounded-2xl border border-[#2F7D63]/18 bg-[#EAF4F0]/65 px-3.5 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-            <span className="font-semibold text-[#1E2421]">
-              {t.bmi.currentLabel}: <strong>{currentBmi.toFixed(1)}</strong>{' '}
-              <span className="text-[11px] font-medium text-[#225E4A]">
-                ({t.bmi.categories[currentBmiCategory]})
-              </span>
-            </span>
-            <span className="text-[11px] font-semibold text-[#5F6B66]">
-              {t.bmi.targetLabel}: <strong className="text-[#2F7D63]">{targetBmi.toFixed(1)}</strong>
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2F7D63]/12 pt-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#225E4A] tabular-nums">
-              <Flame className="h-3.5 w-3.5 shrink-0 text-[#2F7D63]" />
-              <span>{t.biologicalSex.bmrTdeeLine(suggestedEnergy.bmr, suggestedEnergy.tdee)}</span>
-            </div>
-
-            {suggestedEnergy.daily_kcal_target !== activeGoal.daily_kcal_target && (
-              <button
-                id="profile-apply-suggested-kcal-btn"
-                type="button"
-                onClick={applySuggestedTarget}
-                className="inline-flex items-center gap-1 rounded-full bg-[#2F7D63] px-3 py-1 text-[11px] font-bold text-white shadow-2xs hover:bg-[#225E4A] cursor-pointer"
-              >
-                <Sparkles className="h-3 w-3" />
-                {t.biologicalSex.useSuggestedBtn(suggestedEnergy.daily_kcal_target)}
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* 2. Account Settings (includes compact single-line Body Profile summary row + Edit modal) */}
+      <CloudSyncCard />
 
       {/* 3. One-Time Hand Calibration Card */}
       <section className="rounded-[24px] border border-[#2F7D63]/20 bg-gradient-to-br from-white to-[#EFF7F3] p-4 shadow-2xs space-y-3">
@@ -823,10 +573,7 @@ export const ProfileScreen: React.FC = () => {
         </button>
       </section>
 
-      {/* 5. Cloud Sync & AI Card */}
-      <CloudSyncCard />
-
-      {/* 6. Privacy & Data Controls */}
+      {/* 5. Privacy & Data Controls */}
       <section className="rounded-[24px] border border-[#ECEAE3] bg-white p-4 shadow-2xs space-y-3">
         <div className="flex items-center gap-2 text-sm font-bold text-[#1E2421]">
           <ShieldCheck className="h-4 w-4 text-[#2F7D63]" />
